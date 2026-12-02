@@ -6,7 +6,7 @@
 // geprueft, dass der Shim nicht aufgerufen wurde. Eine erlaubte Gegenprobe
 // (`git status`) beweist, dass der Shim selbst funktioniert.
 //
-// Ausfuehren mit: node test/test-wiring.mjs
+// Ausfuehren mit: node tests/test-wiring.mjs
 
 import { spawnSync } from "node:child_process"
 import {

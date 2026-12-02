@@ -16,9 +16,9 @@
 // als korrekt einsortiert; mit --model wird zusaetzlich das lokale Modell
 // befragt (braucht laufenden Server auf der konfigurierten Adresse).
 //
-//   node test/bench-mcp.mjs
-//   node test/bench-mcp.mjs --model          # zusaetzlich Ebene 3 messen
-//   node test/bench-mcp.mjs --change         # nur den Change sehen, nicht die Fälle
+//   node tests/bench-mcp.mjs
+//   node tests/bench-mcp.mjs --model          # zusaetzlich Ebene 3 messen
+//   node tests/bench-mcp.mjs --change         # nur den Change sehen, nicht die Fälle
 //
 // Exitcode 1, sobald ein Soll nicht getroffen wird. Die Erwartung steht in der
 // Fallzeile und wird nicht aus dem Code abgeleitet - sonst prueft das Regime

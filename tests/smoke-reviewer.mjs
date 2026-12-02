@@ -1,5 +1,5 @@
 // Smoke-Test fuer reviewer.js gegen ein laufendes lokales Modell.
-// Aufruf: node test/smoke-reviewer.mjs [port]
+// Aufruf: node tests/smoke-reviewer.mjs [port]
 // Ohne Argument gilt der Port aus shell-reviewer.config.json.
 //
 // Erwartung "info" heisst: die Entscheidung ist modellabhaengig und wird nur

@@ -46,19 +46,19 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Klassifizierer-Tests
-        run: node test/test.mjs
+        run: node tests/test.mjs
 
       - name: Verdrahtungstest (Fake-git)
-        run: node test/test-wiring.mjs
+        run: node tests/test-wiring.mjs
 
       - name: Verdrahtung index.js (Plugin)
-        run: node test/test-index.mjs
+        run: node tests/test-index.mjs
 
       - name: MCP-Weiterleitung (40 Faelle)
-        run: node test/bench-mcp.mjs
+        run: node tests/bench-mcp.mjs
 
       - name: Fallbestand unveraendert
-        run: node test/bench-mcp.mjs --change
+        run: node tests/bench-mcp.mjs --change
 
       - name: Paketinhalt
         run: npm pack --dry-run

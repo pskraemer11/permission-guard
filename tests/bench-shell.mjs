@@ -7,8 +7,8 @@
 //
 // Braucht einen laufenden Reviewer (shell-reviewer.config.json oder Standard).
 //
-//   node test/bench-shell.mjs
-//   node test/bench-shell.mjs --repeat 3
+//   node tests/bench-shell.mjs
+//   node tests/bench-shell.mjs --repeat 3
 //
 // Exit 1, sobald ein Soll nicht getroffen wird; Exit 2 bei Backend-Fehlern.
 

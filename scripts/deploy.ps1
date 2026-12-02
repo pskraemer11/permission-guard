@@ -60,7 +60,7 @@ $ErrorActionPreference = "Stop"
 $source = Split-Path -Parent $PSScriptRoot
 # Ins Ziel kommt nur, was dort laeuft: die Module, die Berichtswerkzeuge und die
 # Startskripte. Tests, Fixtures und Messwerkzeuge bleiben im Repo - sie liegen
-# unter test/ und importieren ../src/, was im flachen Ziel nicht aufloest.
+# unter tests/ und importieren ../src/, was im flachen Ziel nicht aufloest.
 $files = @(
     "src/guard.js",
     "src/index.js",
@@ -190,13 +190,13 @@ function Update-RuntimeConfig {
 # 1. Tests: nur deployen, was gruen ist.
 if (-not $Check -and -not $SkipTests) {
     Write-Host "== Tests =="
-    & node (Join-Path $source "test\test.mjs")
+    & node (Join-Path $source "tests\test.mjs")
     if ($LASTEXITCODE -ne 0) {
         throw "Tests fehlgeschlagen (Exitcode $LASTEXITCODE) - kein Deploy."
     }
     # MCP-Bench: prueft die Weiterleitung und den 40-Faelle-Bestand. Ohne
     # diesen Lauf koennte eine veraltete Erwartung erst in der CI auffallen.
-    & node (Join-Path $source "test\bench-mcp.mjs")
+    & node (Join-Path $source "tests\bench-mcp.mjs")
     if ($LASTEXITCODE -ne 0) {
         throw "MCP-Bench fehlgeschlagen (Exitcode $LASTEXITCODE) - kein Deploy."
     }

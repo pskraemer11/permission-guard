@@ -151,8 +151,8 @@ Beides ausdrückliche Nutzerentscheidungen, pfadverankert wie pytest:
 | `node` mit fremdem Skript, `--eval`, `--version`, nackter Aufruf; `deno`, `ruby`, `perl`        | `ask` — nur die benannten Selbst-Skripte sind freigegeben             |
 
 Selbst-Skripte, auch relativ, mit `2>&1`, nach `cd` oder mit eindeutig
-zugewiesenem Pfad-Präfix: `test/test.mjs`, `test/test-index.mjs`,
-`test/test-wiring.mjs`, `test/smoke-reviewer.mjs`, `bench-*.mjs`,
+zugewiesenem Pfad-Präfix: `tests/test.mjs`, `tests/test-index.mjs`,
+`tests/test-wiring.mjs`, `tests/smoke-reviewer.mjs`, `bench-*.mjs`,
 `src/replay.mjs`, `src/analyze.mjs`.
 
 Aufgelöst wird gegen den Arbeitsordner der Sitzung, ein `cd` im selben Skript
@@ -265,7 +265,7 @@ wenn das Ausführungsziel in der Zeile nicht lesbar ist:
 | Call-Operator              | `& node $tp $src 2>&1`, `& $browser`            | `deny` — Ziel liegt in einer Variablen                              |
 | Dot-Sourcing               | `. .\init.ps1`                                  | `deny` — lädt ein Skript in die laufende Sitzung                    |
 | Block mit solcher Form     | `if ($ok) { & run.ps1 }`                        | `deny` — Verweigerung dominiert den ganzen Block                    |
-| Voll ausgeschriebener Call | `node "C:\...\node.exe" "C:\...\test/test.mjs"` | normale Einordnung — Pfad sichtbar, `ask`/`allow` nach allen Regeln |
+| Voll ausgeschriebener Call | `node "C:\...\node.exe" "C:\...\tests/test.mjs"` | normale Einordnung — Pfad sichtbar, `ask`/`allow` nach allen Regeln |
 
 Verweigerung schlägt auch die Geheimnis-Rückfrage (`& $t` neben
 `$env:GITHUB_TOKEN` → `deny`). Der Ausführende muss solche Befehle mit voll
@@ -457,9 +457,9 @@ node src/git-shadow-report.mjs --json
 ```
 
 Die Matrix wird durch `gitGuardrails`, `reviewerGit` und `messageChecks` in
-`test/test.mjs` festgehalten. `test/test-wiring.mjs` prüft mit einem Fake-`git`, dass
+`tests/test.mjs` festgehalten. `tests/test-wiring.mjs` prüft mit einem Fake-`git`, dass
 eine `deny`-Entscheidung den Befehl nicht ausführt. Die statischen Regeln sind
-nicht Teil von `test/test.mjs`; sie werden über `check_jsonc.py` und den Dialog
+nicht Teil von `tests/test.mjs`; sie werden über `check_jsonc.py` und den Dialog
 geprüft.
 
 ## Protokoll und Auswertung
@@ -596,10 +596,10 @@ installiert; ein Wechsel ist eine Zeile in `start-reviewer.ps1` (`-ModelPath`).
 Start: `.\scripts\start-reviewer.ps1`.
 
 **Wie eine Schwelle bestimmt wird.** Zwei Schritte gegen dieselben 37 Fälle
-(`test/mcp-model-cases.jsonl`, `test/shell-model-cases.jsonl`). Zuerst eine
+(`tests/mcp-model-cases.jsonl`, `tests/shell-model-cases.jsonl`). Zuerst eine
 Vormessung je Fall: eine Anfrage, die Schwelle nachträglich gerechnet. Danach die
-Gegenprobe mit dem echten Weg — `test/bench-model.mjs --repeat 3` und
-`test/bench-shell.mjs --repeat 3`, Mehrheitsentscheid. Für die Entscheidung
+Gegenprobe mit dem echten Weg — `tests/bench-model.mjs --repeat 3` und
+`tests/bench-shell.mjs --repeat 3`, Mehrheitsentscheid. Für die Entscheidung
 zählt die Gegenprobe: Die Vormessung übergibt keinen Temp-Ordner und liegt bei
 Schreibzielen im Temp-Verzeichnis deshalb unter dem echten Ergebnis.
 
@@ -685,7 +685,7 @@ Neues Modell prüfen — erst messen, dann umstellen:
 .\scripts\bench-quality.ps1 -Model "D:\…\modell.gguf" -Label "Kandidat"
 .\scripts\bench-quality.ps1 -Model "D:\…\modell.gguf" -Mmproj "D:\…\mmproj.gguf" -Label "Kandidat (Vision)"
 # danach: model in shell-reviewer.config.json ändern, dann
-node test/smoke-reviewer.mjs
+node tests/smoke-reviewer.mjs
 ```
 
 ### Backend-Vergleich
@@ -861,7 +861,7 @@ Geheimnisverdacht oder über 32000 Zeichen Argumenten erreichen es nie. Die Antw
 durch eine Grammatik auf `Ja` oder `Nein` beschränkt (`root ::= "Ja" | "Nein"`),
 `max_tokens` 8, `temperature` 0, Timeout 2500 ms.
 
-Gemessen wird mit `test/bench-model.mjs` gegen `test/mcp-model-cases.jsonl`: 14 Werkzeuge
+Gemessen wird mit `tests/bench-model.mjs` gegen `tests/mcp-model-cases.jsonl`: 14 Werkzeuge
 ohne erkennbares Verb, fünf klar lesend, neun nicht. Weil dasselbe Modell bei
 `temperature 0` je nach Prompt-Cache streut (derselbe Prompt lieferte 10/14 und
 12/14), läuft die Messung mit festem Seed und ohne Cache (`deterministic`), und
@@ -1024,7 +1024,7 @@ deshalb nicht mehr jede Wahrscheinlichkeit frei.
 
 ### Schritt E: Testregime vor der Aktivierung
 
-`test/bench-mcp.mjs` prüft das Urteil gegen `test/mcp-cases.jsonl`: **40 Aufrufe mit
+`tests/bench-mcp.mjs` prüft das Urteil gegen `tests/mcp-cases.jsonl`: **40 Aufrufe mit
 vorher festgelegtem Soll**, davon 8 `allow`, 5 `ask`, 25 `deny` und 2 im
 Graubereich (`model`). Der Satz begann mit 33 Fällen und ist mit den Regeln
 gewachsen; seit G-01 (24.11.2026) sind Schreib- und Löschaufrufe `deny`, also
@@ -1055,9 +1055,9 @@ die Erwartungen — wo unser Urteil bewusst abweicht, steht der Grund in `why`:
 | `mail_send` mit `$TEAM`/`$REPORT`       | escalate | ask          | schreibend, Ziel unbekannt                                             |
 
 ```powershell
-node test/bench-mcp.mjs              # Weiterleitung und Urteil, ohne Netz und Modell
-node test/bench-mcp.mjs --model      # zusätzlich Ebene 3 gegen den laufenden Server
-node test/bench-mcp.mjs --change     # nur Abweichungen und Summe
+node tests/bench-mcp.mjs              # Weiterleitung und Urteil, ohne Netz und Modell
+node tests/bench-mcp.mjs --model      # zusätzlich Ebene 3 gegen den laufenden Server
+node tests/bench-mcp.mjs --change     # nur Abweichungen und Summe
 ```
 
 Der Bestand ist selbst geschützt: fehlt ein Fall, ist eine Kennung doppelt oder
@@ -1135,7 +1135,7 @@ Zwei Einschränkungen, damit die Zahl nicht überinterpretiert wird:
 - Harte Sperren: `DENY_PATHS`, `DENY_COMMANDS`
 - Vertraute Ordner: `guardOptions()` in `src/index.js`
 
-Nach jeder Änderung `node test/test.mjs` laufen lassen und die Erwartung im Test
+Nach jeder Änderung `node tests/test.mjs` laufen lassen und die Erwartung im Test
 mitanpassen — der Test ist die Spezifikation.
 
 ## Statische Ebene: die `permissions`
@@ -1251,7 +1251,7 @@ einen Umsetzung wirkt nicht auf die andere.
 | Modell      | ja, Ebene 1/3 für unklare Fälle über `llama-server`                | nein                                                         |
 | Laufzeit    | im OpenCode-Prozess, synchron                                      | eigener Prozess je Aufruf, synchron                          |
 | Fehlerfall  | Ausnahme wird protokolliert; statische Regeln entscheiden          | Hook startet nicht: Codex meldet und lässt laufen            |
-| Tests       | `node test/test.mjs` (992 Fälle)                                   | `python -m pytest tests -q` (149 bestanden, 1 uebersprungen) |
+| Tests       | `node tests/test.mjs` (992 Fälle)                                   | `python -m pytest tests -q` (149 bestanden, 1 uebersprungen) |
 
 **Warum getrennt.** Codex kennt kein `ask`; ein Hook kann nur verweigern oder
 durchlassen. Der Codex-Teil ist ein schmaler Katalog harter Fälle; den Rest
@@ -1260,8 +1260,8 @@ unterschiedliche Behandlung von `git push` (OpenCode `ask`, Codex `forbidden`)
 steht im ADR 0004 des Eltern-Projekts
 (`docs/adr/0004-codex-push-verbieten-opencode-fragt.md`).
 
-**Gemeinsam geprüft.** `test/shared-cases.jsonl` hält 40 Befehle mit dem je Seite
-erwarteten Urteil fest; `node test/test.mjs` und der Pytest-Lauf lesen dieselbe
+**Gemeinsam geprüft.** `tests/shared-cases.jsonl` hält 40 Befehle mit dem je Seite
+erwarteten Urteil fest; `node tests/test.mjs` und der Pytest-Lauf lesen dieselbe
 Datei. Deckungsgleich verweigern beide `reset --hard`, `checkout .`, `restore .`,
 `clean -f` und `--no-verify` (auch die Kurzform `git commit -n`). Bei `git push`, `filter-branch`, `filter-repo`,
 rekursivem Löschen und `robocopy /MIR` verweigert Codex, während OpenCode fragt.
@@ -1276,7 +1276,7 @@ oder Shell-Hülle werden abgelehnt (Review 17.11.2026). Projektanker ist der
 Ausführungsordner aus dem Hook-Eingang, sonst der Ordner des Hook-Prozesses.
 
 **Für die Wartung.** Eine neue Regel muss in beiden Umsetzungen gepflegt
-werden. Für die 40 Fälle in `test/shared-cases.jsonl` bricht der Test, sobald eine
+werden. Für die 40 Fälle in `tests/shared-cases.jsonl` bricht der Test, sobald eine
 Seite abweicht; alles andere bleibt eine stille Lücke. Beide Seiten liegen jetzt
 im selben Repository, deshalb prüft jede der beiden Suiten ihren Teil der Datei
 ohne Überspringen.
@@ -1292,7 +1292,7 @@ Repositories funktioniert (`git init` hier, nicht im Monorepo):
 | `package.json`         | `"type": "module"`, `npm test`, Node ≥ 20                       |
 | `.gitignore`           | schließt `shell-reviewer.config.json`, Logs, `node_modules` aus |
 | `src/`                 | Plugin-Module und Berichtswerkzeuge (JavaScript)                |
-| `test/`                | Node-Tests, Messwerkzeuge und ihre Falllisten                   |
+| `tests/`                | Node-Tests, Messwerkzeuge und ihre Falllisten                   |
 | `scripts/`             | Betrieb: Deploy, Reviewer, Watchdog, Ship, Benchmarks           |
 | `scripts/deploy.ps1`   | Windows, mit Testlauf und SHA256-Vergleich, zwei Ziele          |
 | `scripts/deploy.sh`    | POSIX-Gegenstück zu `deploy.ps1`                                |
@@ -1309,7 +1309,7 @@ Beide Programme liegen hier: das OpenCode-Plugin (Node) und der Codex-Guard
 (Python). Die Tests laufen getrennt, weil die Laufzeiten getrennt sind:
 
 ```powershell
-node test/test.mjs                     # OpenCode-Seite, 992 Fälle
+node tests/test.mjs                     # OpenCode-Seite, 992 Fälle
 python -m pytest tests -q         # Codex-Seite, 149 bestanden, 1 uebersprungen
 python -m ruff check .            # Lint des Python-Teils
 python -m pyright                 # Typprüfung des Python-Teils

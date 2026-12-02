@@ -1,4 +1,4 @@
-// Testtabelle fuer src/guard.js. Ausfuehren mit: node test/test.mjs
+// Testtabelle fuer src/guard.js. Ausfuehren mit: node tests/test.mjs
 import { contextScope, evaluate, gitShadowRecord, injectionHits, mcpAction, mcpCriteria, mcpObservation, mcpVerdict, scopeEdit } from "../src/guard.js"
 import { appendRecord, canonicalJson, checkAnchor, hashRecord, parseLines, readAuditKey, verifyChain } from "../src/audit.js"
 import { summarizeShadow } from "../src/git-shadow-report.mjs"
@@ -577,7 +577,7 @@ const interp = [
   ["node tools\\permission-guard\\test-wiring.mjs", "allow"],
   ["node tools\\permission-guard\\bench-mcp.mjs --change", "allow"],
   ["node tools\\permission-guard\\smoke-reviewer.mjs", "allow"],
-  ["node tools\\permission-guard\\test\\test.mjs", "allow"],
+  ["node tools\\permission-guard\\tests\\test.mjs", "allow"],
   ["node tools\\permission-guard\\src\\stats.mjs", "allow"],
   [`node "${projBase}\\tools\\permission-guard\\replay.mjs"`, "allow"],
   [`cd "${projBase}\\tools\\permission-guard"\nnode test.mjs`, "allow"],
@@ -775,7 +775,7 @@ run(interp, interpOptions, "Interpreters: node-Selbstskripte, python im Projekt"
 // --- Skriptinhalt (Weg 2, 27.11.2026) -------------------------------------
 // Der Guard liest .ps1/.psm1 hinter "pwsh -File" und bewertet den Inhalt mit
 // denselben Regeln wie einen sichtbaren Befehl. Fixtures liegen unter
-// test/fixtures/skripte. Geprueft wird nur auf Windows: Die Fixtures sind ueber
+// tests/fixtures/skripte. Geprueft wird nur auf Windows: Die Fixtures sind ueber
 // Windows-Pfade (Laufwerksbuchstabe, Backslash) eingebunden; auf Linux wuerde
 // schon die Pfadaufloesung fail closed nach "ask" fallen.
 function printSkriptCheck(label, got, wantDecision, wantReason) {
@@ -927,12 +927,12 @@ const nodeBaseChecks = [
   ["node test.mjs im Guard-Ordner -> allow", evaluate("node test.mjs", guardBaseOptions).decision === "allow"],
   ["node test-index.mjs im Guard-Ordner -> allow", evaluate("node test-index.mjs", guardBaseOptions).decision === "allow"],
   ["node .\\test.mjs im Guard-Ordner -> allow", evaluate("node .\\test.mjs", guardBaseOptions).decision === "allow"],
-  // Seit dem Umzug liegen Tests unter test/, Module und Werkzeuge unter src/.
-  ["node test\\test.mjs -> allow", evaluate("node test\\test.mjs", guardBaseOptions).decision === "allow"],
-  ["node test/test.mjs -> allow", evaluate("node test/test.mjs", guardBaseOptions).decision === "allow"],
+  // Seit dem Umzug liegen Tests unter tests/, Module und Werkzeuge unter src/.
+  ["node tests\\test.mjs -> allow", evaluate("node tests\\test.mjs", guardBaseOptions).decision === "allow"],
+  ["node tests/test.mjs -> allow", evaluate("node tests/test.mjs", guardBaseOptions).decision === "allow"],
   ["node src\\stats.mjs -> allow", evaluate("node src\\stats.mjs", guardBaseOptions).decision === "allow"],
-  ["node test\\unter\\test.mjs -> ask", evaluate("node test\\unter\\test.mjs", guardBaseOptions).decision === "ask"],
-  ["node test\\fremd.mjs -> ask", evaluate("node test\\fremd.mjs", guardBaseOptions).decision === "ask"],
+  ["node tests\\unter\\test.mjs -> ask", evaluate("node tests\\unter\\test.mjs", guardBaseOptions).decision === "ask"],
+  ["node tests\\fremd.mjs -> ask", evaluate("node tests\\fremd.mjs", guardBaseOptions).decision === "ask"],
   ["fremdes test.mjs in anderem Ordner -> ask", evaluate("node test.mjs", { ...interpOptions, base: "C:\\work\\other" }).decision === "ask"],
 ]
 for (const [name, ok] of nodeBaseChecks) {

@@ -5,17 +5,17 @@ Working rules for agents in this repository.
 ## Checks
 
 ```powershell
-node test/test.mjs             # full suite, exit code 1 on any mismatch
-node test/test-wiring.mjs      # fake git: deny prevents execution
-node test/bench-mcp.mjs        # 40 fixed cases, 25 of them denials
-python -m pytest tests -q      # Codex guard, including test/shared-cases.jsonl
-python -m ruff check .         # Python lint
-python -m pyright              # Python type check
+node tests/test.mjs              # full suite, exit code 1 on any mismatch
+node tests/test-wiring.mjs       # fake git: deny prevents execution
+node tests/bench-mcp.mjs         # 40 fixed cases, 25 of them denials
+python -m pytest tests -q        # Codex guard, including tests/shared-cases.jsonl
+python -m ruff check .           # Python lint
+python -m pyright                # Python type check
 ```
 
 All six must be green before committing. For the Python part, install
 `python -m pip install -r requirements-dev.txt` once. Changes to
-`src/reviewer.js` additionally need `node test/bench-model.mjs --repeat 3`
+`src/reviewer.js` additionally need `node tests/bench-model.mjs --repeat 3`
 against a running model.
 
 ## Deploy
