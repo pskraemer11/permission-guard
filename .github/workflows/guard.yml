@@ -41,19 +41,19 @@ jobs:
         run: npm ci
 
       - name: Classifier tests
-        run: node test/test.mjs
+        run: node tests/test.mjs
 
       - name: Wiring test (fake git)
-        run: node test/test-wiring.mjs
+        run: node tests/test-wiring.mjs
 
       - name: Wiring index.js (plugin)
-        run: node test/test-index.mjs
+        run: node tests/test-index.mjs
 
       - name: MCP forwarding (40 cases)
-        run: node test/bench-mcp.mjs
+        run: node tests/bench-mcp.mjs
 
       - name: Case inventory unchanged
-        run: node test/bench-mcp.mjs --change
+        run: node tests/bench-mcp.mjs --change
 
       - name: Package contents
         run: npm pack --dry-run

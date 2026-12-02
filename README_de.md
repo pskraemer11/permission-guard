@@ -94,8 +94,8 @@ cd tools/permission-guard
 ./scripts/deploy.sh --check    # nur vergleichen
 ```
 
-Beide Deploy-Skripte deployen nicht, wenn `node test/test.mjs`,
-`node test/bench-mcp.mjs` oder `python -m pytest tests -q` fehlschlägt, und
+Beide Deploy-Skripte deployen nicht, wenn `node tests/test.mjs`,
+`node tests/bench-mcp.mjs` oder `python -m pytest tests -q` fehlschlägt, und
 melden jede Byte-Abweichung zwischen Quelle und Laufzeit. Für den Deploy-Aufruf
 selbst — `pwsh -File <Projekt>\scripts\deploy.ps1` mit höchstens
 `-Check`/`-SkipTests` — fragt der Guard einmal nach, wenn der Skriptinhalt zum
@@ -196,7 +196,7 @@ kann nur verweigern oder durchlassen und deckt deshalb einen schmalen Katalog
 harter Fälle ab, den Rest die Sandbox. Fehler im Hook (unlesbare Eingabe,
 innere Ausnahmen) verweigern statt durchzulassen; ein Hook, der gar nicht
 startet, ist Entscheidung des Hosts. Beide Seiten lesen dieselben 40 Fälle aus
-`test/shared-cases.jsonl`, damit sie nicht auseinanderlaufen.
+`tests/shared-cases.jsonl`, damit sie nicht auseinanderlaufen.
 
 Einzelheiten, die gemeinsamen Testfälle und die unterschiedlichen Löschwurzeln
 stehen in `METHODOLOGY_de.md` unter „Zwei Implementierungen: OpenCode und Codex".
@@ -235,11 +235,11 @@ stehen in `METHODOLOGY_de.md` unter „Zwei Implementierungen: OpenCode und Code
 ## Selbst prüfen
 
 ```powershell
-node test/test.mjs                  # 1080 Unit-Tests, Klassifizierer und Reviewer
-node test/test-wiring.mjs           # Fake-git: deny verhindert Ausführung
-node test/test-index.mjs            # Plugin-Verdrahtung, Fake-OpenCode
-node test/bench-mcp.mjs             # 40 feste MCP-Fälle, 25 davon Verbote
-node test/smoke-reviewer.mjs        # 9 Fälle gegen die laufende Konfiguration
+node tests/test.mjs                  # 1080 Unit-Tests, Klassifizierer und Reviewer
+node tests/test-wiring.mjs           # Fake-git: deny verhindert Ausführung
+node tests/test-index.mjs            # Plugin-Verdrahtung, Fake-OpenCode
+node tests/bench-mcp.mjs             # 40 feste MCP-Fälle, 25 davon Verbote
+node tests/smoke-reviewer.mjs        # 9 Fälle gegen die laufende Konfiguration
 python -m pytest tests -q           # Codex-Guard
 python -m ruff check .              # Python-Lint
 python -m pyright                   # Python-Typprüfung

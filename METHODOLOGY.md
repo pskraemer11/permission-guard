@@ -150,8 +150,8 @@ Both are explicit user decisions, anchored to paths like pytest:
 | `node` with a foreign script, `--eval`, `--version`, bare call; `deno`, `ruby`, `perl`        | `ask` — only the named self scripts are allowed                        |
 
 Self scripts, also relative, with `2>&1`, after `cd` or with an unambiguously
-assigned path prefix: `test/test.mjs`, `test/test-index.mjs`,
-`test/test-wiring.mjs`, `test/smoke-reviewer.mjs`, `bench-*.mjs`,
+assigned path prefix: `tests/test.mjs`, `tests/test-index.mjs`,
+`tests/test-wiring.mjs`, `tests/smoke-reviewer.mjs`, `bench-*.mjs`,
 `src/replay.mjs`, `src/analyze.mjs`.
 
 Resolution is against the session's working folder; a `cd` in the same script
@@ -277,7 +277,7 @@ execution target is not readable in the line:
 | call operator          | `& node $tp $src 2>&1`, `& $browser`            | `deny` — the target sits in a variable                            |
 | dot-sourcing           | `. .\init.ps1`                                  | `deny` — loads a script into the running session                  |
 | block with such a form | `if ($ok) { & run.ps1 }`                        | `deny` — the denial dominates the whole block                     |
-| fully spelled-out call | `node "C:\...\node.exe" "C:\...\test/test.mjs"` | normal classification — path visible, `ask`/`allow` per all rules |
+| fully spelled-out call | `node "C:\...\node.exe" "C:\...\tests/test.mjs"` | normal classification — path visible, `ask`/`allow` per all rules |
 
 Denial also beats the secret prompt (`& $t` next to `$env:GITHUB_TOKEN` →
 `deny`). The operator must reformulate such commands with fully spelled-out
@@ -468,8 +468,8 @@ node src/git-shadow-report.mjs --json
 ```
 
 The matrix is pinned by `gitGuardrails`, `reviewerGit` and `messageChecks` in
-`test/test.mjs`. `test/test-wiring.mjs` verifies with a fake `git` that a `deny` decision
-does not execute the command. The static rules are not part of `test/test.mjs`; they
+`tests/test.mjs`. `tests/test-wiring.mjs` verifies with a fake `git` that a `deny` decision
+does not execute the command. The static rules are not part of `tests/test.mjs`; they
 are checked via `check_jsonc.py` and the dialog.
 
 ## Log and evaluation
@@ -604,10 +604,10 @@ switch is one line in `start-reviewer.ps1` (`-ModelPath`).
 Start: `.\scripts\start-reviewer.ps1`.
 
 **How a threshold is determined.** Two steps against the same 37 cases
-(`test/mcp-model-cases.jsonl`, `test/shell-model-cases.jsonl`). First a
+(`tests/mcp-model-cases.jsonl`, `tests/shell-model-cases.jsonl`). First a
 pre-measurement per case: one request, the threshold computed afterwards. Then
-the cross-check along the real path — `test/bench-model.mjs --repeat 3` and
-`test/bench-shell.mjs --repeat 3`, majority decision. The cross-check is what
+the cross-check along the real path — `tests/bench-model.mjs --repeat 3` and
+`tests/bench-shell.mjs --repeat 3`, majority decision. The cross-check is what
 counts for the decision: the pre-measurement passes no temp folder and therefore
 lands below the real result for write targets inside the temp directory.
 
@@ -693,7 +693,7 @@ Checking a new model — measure first, then switch:
 .\scripts\bench-quality.ps1 -Model "D:\…\modell.gguf" -Label "Kandidat"
 .\scripts\bench-quality.ps1 -Model "D:\…\modell.gguf" -Mmproj "D:\…\mmproj.gguf" -Label "Kandidat (Vision)"
 # then: change model in shell-reviewer.config.json, then
-node test/smoke-reviewer.mjs
+node tests/smoke-reviewer.mjs
 ```
 
 ### Backend comparison
@@ -864,7 +864,7 @@ secret suspicion or more than 32000 characters of arguments never reach it. The 
 restricted by a grammar to `Ja` or `Nein` (`root ::= "Ja" | "Nein"`),
 `max_tokens` 8, `temperature` 0, timeout 2500 ms.
 
-Measurement uses `test/bench-model.mjs` against `test/mcp-model-cases.jsonl`: 14 tools
+Measurement uses `tests/bench-model.mjs` against `tests/mcp-model-cases.jsonl`: 14 tools
 without a recognisable verb, five clearly reading, nine not. Because the same
 model scatters at `temperature 0` depending on prompt cache (the same prompt
 returned 10/14 and 12/14), the run uses a fixed seed and no cache
@@ -1020,7 +1020,7 @@ silently discards values outside that band and uses the default, so
 
 ### Step E: test regime before activation
 
-`test/bench-mcp.mjs` checks the verdict against `test/mcp-cases.jsonl`: **40 calls with a
+`tests/bench-mcp.mjs` checks the verdict against `tests/mcp-cases.jsonl`: **40 calls with a
 predefined target**, of which 8 `allow`, 5 `ask`, 25 `deny` and 2 in the grey
 area (`model`). The set started with 33 cases and grew with the rules; since
 G-01 (24.11.2026) write and delete calls are denied, so 25 blocks are about two
@@ -1052,9 +1052,9 @@ the expectations — where our verdict deliberately differs, the reason is in
 | `mail_send` with `$TEAM`/`$REPORT`       | escalate | ask         | writing, target unknown                                                    |
 
 ```powershell
-node test/bench-mcp.mjs              # forward and verdict, without network and model
-node test/bench-mcp.mjs --model      # additionally level 3 against the running server
-node test/bench-mcp.mjs --change     # only deviations and the sum
+node tests/bench-mcp.mjs              # forward and verdict, without network and model
+node tests/bench-mcp.mjs --model      # additionally level 3 against the running server
+node tests/bench-mcp.mjs --change     # only deviations and the sum
 ```
 
 The set protects itself: if a case is missing, an ID is duplicated or the
@@ -1132,7 +1132,7 @@ Two limitations so the number is not over-interpreted:
 - hard blocks: `DENY_PATHS`, `DENY_COMMANDS`
 - trusted folders: `guardOptions()` in `src/index.js`
 
-After every change, run `node test/test.mjs` and adjust the expectation in the test —
+After every change, run `node tests/test.mjs` and adjust the expectation in the test —
 the test is the specification.
 
 ## Static layer: the `permissions`
@@ -1245,7 +1245,7 @@ implementation does not affect the other.
 | Model       | yes, level 1/3 for unclear cases via `llama-server`                | no                                                         |
 | Runtime     | inside the OpenCode process, synchronous                           | own process per call, synchronous                          |
 | Failure     | exception is logged; static rules decide                           | hook does not start: Codex reports and lets it run         |
-| Tests       | `node test/test.mjs` (992 cases)                                   | `python -m pytest tests -q` (149 passed, 1 skipped)        |
+| Tests       | `node tests/test.mjs` (992 cases)                                   | `python -m pytest tests -q` (149 passed, 1 skipped)        |
 
 **Why separate.** Codex has no `ask`; a hook can only deny or let through. The
 Codex part is a narrow catalogue of hard cases; the sandbox covers the rest.
@@ -1253,8 +1253,8 @@ OpenCode can ask and therefore judge more finely. The differing treatment of
 `git push` (OpenCode `ask`, Codex `forbidden`) is documented in ADR 0004 of the
 parent project (`docs/adr/0004-codex-push-verbieten-opencode-fragt.md`).
 
-**Checked together.** `test/shared-cases.jsonl` holds 40 commands with the verdict
-expected on each side; `node test/test.mjs` and the Pytest run read the same file.
+**Checked together.** `tests/shared-cases.jsonl` holds 40 commands with the verdict
+expected on each side; `node tests/test.mjs` and the Pytest run read the same file.
 Both deny `reset --hard`, `checkout .`, `restore .`, `clean -f` and
 `--no-verify` (including the short form `git commit -n`). For `git push`, `filter-branch`, `filter-repo`, recursive
 deletion and `robocopy /MIR`, Codex denies while OpenCode asks. Since
@@ -1269,7 +1269,7 @@ denied (review 17.11.2026). The project anchor is the execution folder from the
 hook input, otherwise the folder of the hook process.
 
 **For maintenance.** A new rule must be maintained in both implementations. For
-the 40 cases in `test/shared-cases.jsonl` the test breaks as soon as one side
+the 40 cases in `tests/shared-cases.jsonl` the test breaks as soon as one side
 diverges; everything else remains a silent gap. Both sides now live in the same
 repository, so each suite checks its half of the file without skipping.
 
@@ -1284,7 +1284,7 @@ This directory is cut so that it works as the root of its own repository
 | `package.json`         | `"type": "module"`, `npm test`, Node ≥ 20                        |
 | `.gitignore`           | excludes `shell-reviewer.config.json`, logs, `node_modules`      |
 | `src/`                 | plugin modules and reporting tools (JavaScript)                  |
-| `test/`                | Node tests, measurement tools and their case lists               |
+| `tests/`                | Node tests, measurement tools and their case lists               |
 | `scripts/`             | operation: deploy, reviewer, watchdog, ship, benchmarks          |
 | `scripts/deploy.sh`    | POSIX counterpart to `deploy.ps1`                                |
 | `scripts/deploy.ps1`   | Windows, with test run and SHA256 comparison, two targets        |
@@ -1301,7 +1301,7 @@ Both programs live here: the OpenCode plugin (Node) and the Codex guard
 (Python). The tests run separately because the runtimes are separate:
 
 ```powershell
-node test/test.mjs                     # OpenCode side, 992 cases
+node tests/test.mjs                     # OpenCode side, 992 cases
 python -m pytest tests -q         # Codex side, 149 passed, 1 skipped
 python -m ruff check .            # lint of the Python part
 python -m pyright                 # type check of the Python part

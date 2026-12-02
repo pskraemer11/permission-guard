@@ -1,5 +1,5 @@
 // Verdrahtungstest fuer index.js (OpenCode-Plugin). Braucht @opencode/plugin
-// (devDependency): `npm install` vor dem ersten Lauf. Ausfuehren: node test/test-index.mjs
+// (devDependency): `npm install` vor dem ersten Lauf. Ausfuehren: node tests/test-index.mjs
 //
 // Das Plugin wird mit einem Fake-ctx eingebunden; die Hook-Funktion wird
 // abgefangen und mit einem Shell-Ereignis aufgerufen. fetch ist eine Attrappe,

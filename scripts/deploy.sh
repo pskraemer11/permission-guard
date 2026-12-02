@@ -33,7 +33,7 @@ CODEX_TARGET=${PERMISSION_GUARD_CODEX_TARGET:-"$HOME/.codex/hooks"}
 # Quellen duerfen in Unterordnern liegen (scripts/); im Ziel liegt jede Datei
 # flach, weil der Plugin-Lader index.js dort erwartet.
 # Ins Ziel kommt nur, was dort laeuft: die Module und die Startskripte. Tests,
-# Fixtures und Messwerkzeuge bleiben im Repo - sie liegen unter test/ und
+# Fixtures und Messwerkzeuge bleiben im Repo - sie liegen unter tests/ und
 # importieren ../src/, was im flachen Ziel nicht aufloest.
 FILES="src/guard.js src/index.js src/audit.js src/diagnostics.js src/reviewer.js src/shadow.js src/git-shadow-report.mjs README.md README_de.md scripts/start-reviewer.ps1 scripts/bench-reviewer.ps1 scripts/bench-quality.ps1"
 CODEX_FILES="codex_guard.py"
@@ -68,8 +68,8 @@ sha256() {
 if [ "$MODE" = "deploy" ] && [ "${SKIP_TESTS:-0}" != "1" ]; then
   echo "== Tests =="
   if command -v node >/dev/null 2>&1; then
-    node "$SCRIPT_DIR/test.mjs"
-    node "$SCRIPT_DIR/bench-mcp.mjs"
+    node "$SCRIPT_DIR/tests/test.mjs"
+    node "$SCRIPT_DIR/tests/bench-mcp.mjs"
   else
     echo "FEHLER: node nicht gefunden" >&2
     exit 1

@@ -91,8 +91,8 @@ cd tools/permission-guard
 ./scripts/deploy.sh --check    # compare only
 ```
 
-Neither deploy script deploys when `node test/test.mjs`,
-`node test/bench-mcp.mjs` or `python -m pytest tests -q` fails, and both report
+Neither deploy script deploys when `node tests/test.mjs`,
+`node tests/bench-mcp.mjs` or `python -m pytest tests -q` fails, and both report
 every byte difference between source and runtime. The guard asks once for the
 deploy call itself — `pwsh -File <project>\scripts\deploy.ps1` with at most
 `-Check`/`-SkipTests` — when the script content matches the SHA256 pinned in
@@ -191,7 +191,7 @@ deny or let through, so it covers a narrow catalogue of hard cases and leaves
 the rest to the sandbox. Hook errors (unreadable input, internal failures)
 deny instead of letting through; a hook that cannot start at all is the
 host's decision. Both sides read the same 40 cases from
-`test/shared-cases.jsonl` so they cannot drift apart.
+`tests/shared-cases.jsonl` so they cannot drift apart.
 
 Details, the shared test cases and the differing deletion roots are in
 `METHODOLOGY.md` under "Two implementations: OpenCode and Codex".
@@ -230,11 +230,11 @@ Details, the shared test cases and the differing deletion roots are in
 ## Checking it yourself
 
 ```powershell
-node test/test.mjs                  # 1080 unit tests, classifier and reviewer
-node test/test-wiring.mjs           # fake git: deny prevents execution
-node test/test-index.mjs            # plugin wiring, fake OpenCode
-node test/bench-mcp.mjs             # 40 fixed MCP cases, 25 of them denials
-node test/smoke-reviewer.mjs        # 9 cases against the running configuration
+node tests/test.mjs                  # 1080 unit tests, classifier and reviewer
+node tests/test-wiring.mjs           # fake git: deny prevents execution
+node tests/test-index.mjs            # plugin wiring, fake OpenCode
+node tests/bench-mcp.mjs             # 40 fixed MCP cases, 25 of them denials
+node tests/smoke-reviewer.mjs        # 9 cases against the running configuration
 python -m pytest tests -q           # Codex guard
 python -m ruff check .              # Python lint
 python -m pyright                   # Python type check

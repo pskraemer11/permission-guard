@@ -11,9 +11,9 @@
 //
 // Braucht einen laufenden Reviewer (shell-reviewer.config.json).
 //
-//   node test/bench-model.mjs
-//   node test/bench-model.mjs --repeat 3
-//   node test/bench-model.mjs --json
+//   node tests/bench-model.mjs
+//   node tests/bench-model.mjs --repeat 3
+//   node tests/bench-model.mjs --json
 //
 // Exit 1, sobald ein Soll nicht getroffen wird.
 

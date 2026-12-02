@@ -953,7 +953,7 @@ const SCRIPT_WORKDIR_FLAG = /^-wo/i
 // "ask" - der Nutzer entscheidet, nie ein allow. Aendert sich das Skript,
 // passt der Hash nicht mehr und es gilt wieder die normale Bewertung; der Pin
 // wird dann bewusst mitgezogen.
-const DEPLOY_SCRIPT_SHA256 = "de380faeb4c60fd3b3a5f53ca3e7c4eea006d3f46903437b38c021b0af97ac95"
+const DEPLOY_SCRIPT_SHA256 = "98afbb0b6868d97c137d98d772acc49c67d4d0d1b338fc50e4ef671448fa943c"
 const DEPLOY_PWSH_FLAGS = new Set(["-noprofile", "-nologo"])
 const DEPLOY_SCRIPT_FLAGS = new Set(["-check", "-skiptests"])
 const DEPLOY_ASK_REASON = "Deploy-Skript (gepinnter Inhalt): Aufruf nur mit Rueckfrage"
@@ -2241,7 +2241,7 @@ function approvedRuffBootstrapTargets(statement, resolved, opts, base) {
 // umkehrbar, und ein Ziel mit Platzhalter laesst nicht erkennen, was genau
 // verloren geht. Solche Aufrufe werden rueckgefragt statt freigegeben.
 // Bewusst ohne Dateisystemzugriff: guard.js bleibt reine Funktion, damit
-// node test/test.mjs den Klassifizierer ohne Umgebung testen kann. Statt `stat`
+// node tests/test.mjs den Klassifizierer ohne Umgebung testen kann. Statt `stat`
 // gilt deshalb "Ziel ohne Endung ist ein Verzeichnis" - ein Punkt an erster
 // Stelle (.git) zaehlt nicht als Endung.
 const DELETE_CMDLETS = new Set([
@@ -3234,11 +3234,11 @@ function classifyNode(s, ctx) {
   if (/(^|[\\/])permission-guard$/i.test(base)) roots.push(base)
   for (const root of roots) {
     if (!isUnder(abs, root)) continue
-    // Seit dem Umzug in src/ und test/ steht der Ordner im Pfad. Nur diese
+    // Seit dem Umzug in src/ und tests/ steht der Ordner im Pfad. Nur diese
     // beiden Ebenen werden abgezogen; tiefer verschachtelte Skripte bleiben
     // Rueckfrage, ebenso Fremdnamen im selben Ordner.
     const tail = abs.slice(root.length + 1).replace(/\\/g, "/")
-    const name = tail.startsWith("src/") || tail.startsWith("test/") ? tail.slice(tail.indexOf("/") + 1) : tail
+    const name = tail.startsWith("src/") || tail.startsWith("tests/") ? tail.slice(tail.indexOf("/") + 1) : tail
     if (NODE_SELF_SCRIPTS.has(name)) return "read"
   }
   return "unknown"

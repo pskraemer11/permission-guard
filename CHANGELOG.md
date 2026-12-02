@@ -200,6 +200,20 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Geändert
 
+- **Testordner vereinheitlicht (02.12.2026):** `test/` (Node) und `tests/`
+  (Python) lagen nebeneinander. Alle Node-Tests, Messwerkzeuge, Falllisten und
+  Fixtures liegen jetzt unter `tests/`; `test/` ist entfallen. Mitgezogen:
+  `package.json` (`files` und Skripte), `ci.yml`, `guard.yml`, `CODEOWNERS`,
+  `.githooks/test-gate.conf` (Präfix und Testbefehl), `deploy.ps1`/`deploy.sh`,
+  `src/guard.js` (Pfadabzug `src/`/`tests/`), Kommentare in `src/`, README,
+  METHODOLOGY, CONTRIBUTING und `tests/test_codex_guard.py` (Pfad zu
+  `shared-cases.jsonl`). `deploy.ps1` hat dadurch einen neuen SHA256-Pin
+  (`98afbb0b…`); der erste Deploy danach läuft von Hand. Befund am Rande:
+  `deploy.sh` rief `$SCRIPT_DIR/test.mjs` auf — das zeigte auf die Repo-Wurzel,
+  nicht auf den Testordner; jetzt `$SCRIPT_DIR/tests/test.mjs`.
+  Prüfung: `test.mjs` 1080/1080, `test-index` 45/45, `test-wiring` 13/13,
+  `bench-mcp` 40/40, `pytest` 153 passed/1 skipped, Ruff, Ruff-Format und
+  Pyright je Exitcode 0.
 - **README mit Ablaufdiagramm (02.12.2026):** Die Einleitung in `README_de.md`
   beschreibt jetzt die Ebenen — statische `permissions` in
   `~/.config/opencode/opencode.jsonc`, Hooks und Gates, lokales Modell als

@@ -6,6 +6,5 @@
 /scripts/** @pskraemer11
 /codex_guard.py @pskraemer11
 /.github/workflows/** @pskraemer11
-/test/** @pskraemer11
 /tests/** @pskraemer11
 '*'
