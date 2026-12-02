@@ -1,9 +1,44 @@
 # permission-guard
 
-Dynamic path and command checking for shell calls. The plugin raises an `ask`
-from the static rules to `allow` when the script demonstrably only reads, or only
-writes into trusted folders. An `allow` or `deny` from the static rules is never
-touched.
+Because the OpenCode harness, unlike ChatGPT/Codex, ships no sandbox that protects
+the operating system and forbidden paths — and running a VM or container instead
+costs a lot of resources — I built a permission guard for OpenCode that consists of
+several layers.
+
+Statically defined are the `permissions` in `~/.config/opencode/opencode.jsonc`.
+On top of that, hooks and gates inspect shell and MCP calls. For doubtful cases a
+local LLM acts as reviewer — the dynamic layer.
+
+A request passes through these layers:
+
+```text
+Agent: shell command or MCP call
+        │
+        ▼
+1  Static rules  ~/.config/opencode/opencode.jsonc
+        ├─ allow ─────────────────────────────────────────────▶ executes
+        ├─ deny  ─────────────────────────────────────────────▶ refused
+        └─ ask
+             │
+             ▼
+2  Guard (this plugin, permission.evaluate)
+        ├─ reads only / writes only into trusted folders ─────▶ allow
+        ├─ writes outside the project or to protected
+        │  paths, MCP write call, unresolvable target,
+        │  call via & or . ───────────────────────────────────▶ deny
+        ├─ detected send or write parameter,
+        │  unresolvable variable ─────────────────────────────▶ ask (no model)
+        └─ not classifiable
+             │
+             ▼
+3  Local model (reviewer)
+        ├─ "works only inside the project folder" ────────────▶ allow
+        └─ no / timeout / error ──────────────────────────────▶ ask the user
+```
+
+The plugin raises an `ask` from the static rules to `allow` when the script
+demonstrably only reads, or only writes into trusted folders. An `allow` or `deny`
+from the static rules is never touched.
 
 ## Problem
 

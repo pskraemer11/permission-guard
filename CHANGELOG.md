@@ -184,6 +184,13 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Geändert
 
+- **README mit Ablaufdiagramm (02.12.2026):** Die Einleitung in `README_de.md`
+  beschreibt jetzt die Ebenen — statische `permissions` in
+  `~/.config/opencode/opencode.jsonc`, Hooks und Gates, lokales Modell als
+  Reviewer — und zeigt den Entscheidungsweg als ASCII-Diagramm: statische Regel →
+  Guard → Reviewer mit `allow`/`deny`/`ask` je Stufe. `README.md` ist
+  gleichgezogen. Dabei korrigiert: Pfad-Tippfehler `~/.condig` → `~/.config`,
+  „Des weiteren“ → „Des Weiteren“, „Zweifelfälle“ → „Zweifelsfälle“.
 - **Supply-Chain-Härtung (28.11.2026):** In `permission-guard` und
   `python-project-template` sind alle Actions auf volle Commit-SHAs gepinnt,
   `persist-credentials: false` ist gesetzt, Dependabot nutzt

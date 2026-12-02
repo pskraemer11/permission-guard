@@ -1,9 +1,44 @@
 # permission-guard
 
-Dynamische Pfad- und Kommando-Prüfung für Shell-Aufrufe. Das Plugin hebt ein
-`ask` der statischen Regeln auf `allow` hoch, wenn das Skript nachweislich nur
-liest oder nur in vertraute Ordner schreibt. Ein `allow` oder `deny` der
-statischen Regeln bleibt unberührt.
+Da die OpenCode-Harness-App im Gegensatz zu ChatGPT/Codex keine Sandbox mitbringt,
+um das Betriebssystem und verbotene Pfade zu schützen, und andererseits die
+Integration in eine VM-Umgebung oder Container viel Ressourcen verbraucht, habe ich
+einen Permission-Guard für OpenCode entwickelt, der aus mehreren Ebenen besteht.
+
+Statisch festgelegt sind die `permissions` in der `~/.config/opencode/opencode.jsonc`.
+Des Weiteren gibt es Hooks und Gates, die Shell- und MCP-Befehle prüfen können.
+Für Zweifelsfälle gibt es ein lokales LLM als Reviewer — die dynamische Ebene.
+
+Eine Anfrage läuft durch diese Ebenen:
+
+```text
+Agent: Shell-Befehl oder MCP-Aufruf
+        │
+        ▼
+1  Statische Regeln  ~/.config/opencode/opencode.jsonc
+        ├─ allow ─────────────────────────────────────────────▶ wird ausgeführt
+        ├─ deny  ─────────────────────────────────────────────▶ wird verweigert
+        └─ ask
+             │
+             ▼
+2  Guard (dieses Plugin, permission.evaluate)
+        ├─ liest nur / schreibt nur in vertraute Ordner ──────▶ allow
+        ├─ schreibt außerhalb oder an geschützte Pfade,
+        │  MCP-Schreibaufruf, unauflösbares Ziel,
+        │  Aufruf über & oder . ──────────────────────────────▶ deny
+        ├─ erkannter Sende- oder Schreibparameter,
+        │  unauflösbare Variable ─────────────────────────────▶ ask (ohne Modell)
+        └─ nicht einordenbar
+             │
+             ▼
+3  Lokales Modell (Reviewer)
+        ├─ "wirkt nur im Projektordner" ──────────────────────▶ allow
+        └─ nein / Timeout / Fehler ───────────────────────────▶ ask an den Nutzer
+```
+
+Das Plugin hebt ein `ask` der statischen Regeln auf `allow` hoch, wenn das Skript
+nachweislich nur liest oder nur in vertraute Ordner schreibt.
+Ein `allow` oder `deny` der statischen Regeln bleibt unberührt.
 
 ## Problem
 
