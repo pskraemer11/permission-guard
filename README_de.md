@@ -76,7 +76,13 @@ cd tools/permission-guard
 
 Beide Deploy-Skripte deployen nicht, wenn `node test/test.mjs`,
 `node test/bench-mcp.mjs` oder `python -m pytest tests -q` fehlschlägt, und
-melden jede Byte-Abweichung zwischen Quelle und Laufzeit. Nicht per Junction oder Symlink verbinden: dann
+melden jede Byte-Abweichung zwischen Quelle und Laufzeit. Für den Deploy-Aufruf
+selbst — `pwsh -File <Projekt>\scripts\deploy.ps1` mit höchstens
+`-Check`/`-SkipTests` — fragt der Guard einmal nach, wenn der Skriptinhalt zum
+in `src/guard.js` gepinnten SHA256 (`DEPLOY_SCRIPT_SHA256`) passt; er erlaubt
+ihn nie. Jede Änderung an `deploy.ps1` braucht den neuen Hash im selben
+Änderungssatz, und der erste Deploy danach läuft von Hand, weil der laufende
+Guard noch den alten Hash hält. Nicht per Junction oder Symlink verbinden: dann
 läge der Guard in einem Ordner mit Schreibfreigabe und die Selbstschutzgrenze
 wäre weg.
 

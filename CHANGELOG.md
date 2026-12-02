@@ -8,6 +8,23 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Hinzugefügt
 
+- **Deploy-Aufruf nur mit Rückfrage (02.12.2026):** `deploy.ps1` kopiert in die
+  schreibgeschützten Laufzeitordner; seine Ziele entstehen aus `$HOME` und
+  `$PSScriptRoot`, die der Guard bewusst nicht auflöst. Die Inhaltsbewertung
+  endete deshalb immer bei `deny` — auch ein vom Nutzer freigegebener Aufruf war
+  über den Agenten unmöglich. `src/guard.js` kennt jetzt genau eine Ausnahme
+  (`pinnedDeployScript`, `DEPLOY_SCRIPT_SHA256`): Pfad
+  `<Projekt>\scripts\deploy.ps1` (auch über `tools\permission-guard\scripts\…`
+  im äußeren Repo), ein zum gepinnten SHA256 passender Dateiinhalt und höchstens
+  `-NoProfile`/`-NoLogo` vor `-File` sowie `-Check`/`-SkipTests` danach. Das
+  Urteil ist immer `ask`, nie `allow`; andere Pfade, `-Target`, Umleitungen, ein
+  anderes Arbeitsverzeichnis oder geänderter Inhalt fallen auf die normale
+  Bewertung zurück, die für diese Datei `deny` lautet. `test/test.mjs` um neun
+  Fälle ergänzt (1080/1080), `README.md`/`README_de.md`, `METHODOLOGY.md`,
+  `SECURITY.md` und `AGENTS.md` beschreiben die Ausnahme. Ein Deploy nach einer
+  Änderung an `deploy.ps1` läuft von Hand, solange der laufende Guard noch den
+  alten Hash hält.
+
 - **`opencode.json` versioniert (27.11.2026):** Die Datei war lokal vorhanden,
   aber nie aufgenommen. Sie lädt `SECURITY.md`, die globale
   `~/.agents/references/harness-threat-model.md` und die harness-spezifische
@@ -685,6 +702,33 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Behoben
 
+- **Argumentwert galt als Pfadziel (02.12.2026):** `extractTargets` nimmt ohne
+  expliziten Pfadparameter (`-Path`, `-LiteralPath`, `-Destination`) jedes
+  Argument ohne Strich als Ziel. Der Wert von `-ErrorAction`
+  (`SilentlyContinue`), `-Filter`, `-Credential`, `-Value`, `-Encoding` und
+  ähnlichen landete damit als Pfad: `Remove-Item x -ErrorAction
+  SilentlyContinue` wurde je nach Arbeitsordner als
+  `geschuetzter Pfad: …\opencode\silentlycontinue` verweigert oder als
+  `Loeschen: Verzeichnis: SilentlyContinue` zurückgefragt, und
+  `Set-Content -Value "C:\Windows\evil.txt" x.txt` scheiterte, obwohl das Ziel
+  im Projekt lag. Der Positions-Zweig überspringt jetzt den Wert bekannter
+  Parameter (`WRITE_VALUE_FLAGS`, eindeutige Präfixe; Schalter und mehrdeutige
+  Abkürzungen überspringen nichts, unbekannte Parameter bleiben Ziel — fail
+  closed). `test/test.mjs` um sechs Fälle ergänzt, 1071/1071 bestanden.
+  `codex_guard.py` blieb unverändert: dort werden Nicht-Strich-Tokens nur bei
+  rekursiven Löschungen als Ziel gelesen, kein beobachteter Fall.
+- **Falsch-Positiv `--no-verify` bei Markdown-Nachricht (02.12.2026):**
+  `src/guard.js`, `commitNoVerifyShort`: Jeder Token wurde mit `/^-[^-]/`
+  geprüft, also „beginnt mit einem einzelnen Strich“. Der Tokenizer behält
+  Leerzeichen in Anführungszeichen, ein Nachrichtenblock `-m '- anfang'` kam
+  deshalb als Token `- anfang` an; dessen `n` wurde als `-n` gelesen und der
+  Commit als `--no-verify` abgelehnt. Geprüft werden jetzt nur reine
+  Buchstabenfolgen (`/^-[A-Za-z]+$/`), also echte Schalterbündel. `-n`, `-an`
+  und `-nm` bleiben `deny`, `-mn` (Nachricht „n“) bleibt erlaubt. `test/test.mjs`
+  um zwei Gegenproben ergänzt (`git commit -m x -m '- anfang'` und der
+  gemeldete Agenten-Aufruf), 1065/1065 bestanden. Der Codex-Guard
+  (`codex_guard.py`) hatte den Fehler nicht: sein Tokenizer trennt auch
+  innerhalb von Zitaten.
 - **Eigenes Secret-Muster im CHANGELOG maskiert (27.11.2026):** Das wörtliche
   OpenCode-Schlüsselpräfix in der Beschreibung der `pre-commit`-Prüfung ist zu
   `oc_sk…` gekürzt. Der Secret-Scan schlägt damit nicht mehr auf die eigene

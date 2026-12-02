@@ -470,9 +470,15 @@ const COMMIT_FLAGS_WITH_VALUE = "mFCctSu"
 // Buchstaben mit Argument endet die Suche. `-n` bei anderen Unterbefehlen
 // bedeutet etwas anderes (clean und push: `--dry-run`), deshalb gilt die Regel
 // nur fuer commit.
+//
+// Nur reine Buchstabenfolgen sind ein Schalterbuendel. Der Tokenizer behaelt
+// Leerzeichen in Anfuehrungszeichen, ein quotiertes Nachrichtenargument wie
+// `-m '- anfang'` kommt also als Token `- anfang` an; ohne diese Grenze wurde
+// das `n` in " anfang" als `-n` gelesen und die Nachricht als `--no-verify`
+// abgelehnt (Falsch-Positiv, behoben 02.12.2026).
 function commitNoVerifyShort(rest) {
   for (const token of rest) {
-    if (!/^-[^-]/.test(token)) continue
+    if (!/^-[A-Za-z]+$/.test(token)) continue
     for (const ch of token.slice(1)) {
       if (ch === "n") return true
       if (COMMIT_FLAGS_WITH_VALUE.includes(ch)) break
@@ -937,6 +943,68 @@ const SCRIPT_COMMAND_FLAGS = /^-(?:c|command|e|ec|encodedcommand)$/i
 // Prozessordner. Relative Ziele waeren dann am falschen Ort geprueft.
 const SCRIPT_WORKDIR_FLAG = /^-wo/i
 
+// Einzige Ausnahme fuer ein schreibendes Skript: das Deploy-Werkzeug dieses
+// Repos (Nutzerentscheid 02.12.2026). Es kopiert zwangslaeufig in die
+// geschuetzten Laufzeitordner, und seine Ziele entstehen aus $HOME und
+// $PSScriptRoot - beides bleibt dem Guard unaufloesbar, die inhaltliche
+// Bewertung endet deshalb immer bei "deny". Die Ausnahme ist an drei Dinge
+// gebunden: den Pfad <Projekt>\scripts\deploy.ps1, den geprueften Dateiinhalt
+// (SHA256) und eine feste Aufrufmenge ohne Zielparameter. Ergebnis ist immer
+// "ask" - der Nutzer entscheidet, nie ein allow. Aendert sich das Skript,
+// passt der Hash nicht mehr und es gilt wieder die normale Bewertung; der Pin
+// wird dann bewusst mitgezogen.
+const DEPLOY_SCRIPT_SHA256 = "de380faeb4c60fd3b3a5f53ca3e7c4eea006d3f46903437b38c021b0af97ac95"
+const DEPLOY_PWSH_FLAGS = new Set(["-noprofile", "-nologo"])
+const DEPLOY_SCRIPT_FLAGS = new Set(["-check", "-skiptests"])
+const DEPLOY_ASK_REASON = "Deploy-Skript (gepinnter Inhalt): Aufruf nur mit Rueckfrage"
+
+// Erkennt genau den geprueften Deploy-Aufruf. Jede Abweichung - anderer Pfad,
+// Zusatzparameter (-Target/-CodexTarget), Umleitung, anderes Arbeitsverzeichnis
+// oder geaenderter Inhalt - faellt auf die normale Bewertung zurueck.
+function pinnedDeployScript(statement, ctx) {
+  const opts = ctx.opts ?? {}
+  if (!opts.base) return false
+  if (hasRedirection(statement)) return false
+  const tokens = tokenizeCli(statement)
+  let fileIndex = -1
+  for (let i = 1; i < tokens.length; i++) {
+    const token = tokens[i]
+    if (SCRIPT_COMMAND_FLAGS.test(token)) return false
+    if (/^-(?:file|fi):/i.test(token)) return false
+    if (/^-(?:file|fi)$/i.test(token)) {
+      if (fileIndex >= 0) return false
+      fileIndex = i
+      continue
+    }
+    if (fileIndex < 0 && !DEPLOY_PWSH_FLAGS.has(token.toLowerCase())) return false
+  }
+  if (fileIndex < 0) return false
+  const scriptToken = tokens[fileIndex + 1] ?? null
+  if (!scriptToken) return false
+  for (const token of tokens.slice(fileIndex + 2)) {
+    if (!DEPLOY_SCRIPT_FLAGS.has(token.toLowerCase())) return false
+  }
+  if (scriptWorkingDirectory(statement)) return false
+  const logical = resolveTarget(scriptToken, opts, ctx.cwd ?? null, ctx.vars)
+  if (!logical) return false
+  // Zwei erlaubte Lagen: das Unter-Repo ist die Projektbasis, oder die Sitzung
+  // startet im aeusseren Repo (so steht der Aufruf in der README).
+  const abs = physicalPath(logical)
+  if (!abs) return false
+  const candidates = [
+    `${opts.base}\\scripts\\deploy.ps1`,
+    `${opts.base}\\tools\\permission-guard\\scripts\\deploy.ps1`,
+  ].map((path) => physicalPath(normPath(path)))
+  if (!candidates.includes(abs)) return false
+  try {
+    const info = statSync(abs)
+    if (!info.isFile() || info.size > SCRIPT_CONTENT_LIMIT) return false
+    return createHash("sha256").update(readFileSync(abs)).digest("hex") === DEPLOY_SCRIPT_SHA256
+  } catch {
+    return false
+  }
+}
+
 // Liefert den Skriptpfad aus einer pwsh/powershell-Anweisung, sonst null.
 // tokenizeCli trennt Zitate: der Inhalt eines zitierten -Command-Arguments ist
 // genau ein Token, ein "-File" darin zaehlt also nicht. Nach -Command oder
@@ -1003,8 +1071,12 @@ function classifyCommand(s, lower, ctx) {
   if (lower === "pwsh" || lower === "powershell" || lower === "pwsh.exe" || lower === "powershell.exe") {
     // -File: Skriptdatei lesen und den Inhalt bewerten. -Command bleibt
     // "unknown": Der Code steht im Befehl und wird dort nicht verschachtelt
-    // geprueft.
-    if (scriptFileArg(s) !== null) return evaluateScriptFile(s, ctx)
+    // geprueft. Das gepinnte Deploy-Skript ist die eine Ausnahme: Sein Inhalt
+    // ist bewusst nicht bewertbar, der Aufruf bleibt Rueckfrage.
+    if (scriptFileArg(s) !== null) {
+      if (pinnedDeployScript(s, ctx)) return "deploy"
+      return evaluateScriptFile(s, ctx)
+    }
     return "unknown"
   }
   if (lower === "cmd" || lower === "cmd.exe" || lower === "bash" || lower === "sh") {
@@ -2026,6 +2098,34 @@ function extractCopyMoveTargets(statement) {
   return out.length >= 2 ? [...new Set(out)] : null
 }
 
+// Argumente der Schreib-Cmdlets, die einen eigenen Wert tragen und selbst kein
+// Pfadziel sind. Der Positions-Zweig von extractTargets nimmt sonst jeden Wert
+// ohne Strich als Ziel: `Remove-Item x -ErrorAction SilentlyContinue` las
+// "SilentlyContinue" als Pfad (Falsch-Positiv, behoben 02.12.2026).
+const WRITE_VALUE_FLAGS = new Set([
+  ...COPY_MOVE_VALUE_FLAGS,
+  "value", "encoding", "itemtype", "width", "inputobject",
+])
+
+// Schalter ohne Wert. Sie stehen hier nur, damit eine Abkuerzung wie `-v`
+// (value/verbose) mehrdeutig bleibt und dann nichts uebersprungen wird.
+const WRITE_SWITCH_FLAGS = new Set([
+  "verbose", "debug", "whatif", "confirm", "recurse", "force", "nonewline",
+  "asbytestream", "container", "passthru", "wait", "append", "unique",
+])
+
+// Loest eine Parameterabkuerzung auf einen vollen Namen auf. Nur eindeutige
+// Praefixe zaehlen, und ein Schalter liefert nie einen Wert: mehrdeutig oder
+// unbekannt bleibt ohne Ergebnis, damit der naechste Token weiter als Ziel
+// gilt (fail closed).
+function writeValueParameter(name) {
+  const exact = name.toLowerCase()
+  if (!exact || WRITE_SWITCH_FLAGS.has(exact)) return null
+  if (WRITE_VALUE_FLAGS.has(exact)) return exact
+  const matches = [...WRITE_VALUE_FLAGS, ...WRITE_SWITCH_FLAGS].filter((parameter) => parameter.startsWith(exact))
+  return matches.length === 1 && WRITE_VALUE_FLAGS.has(matches[0]) ? matches[0] : null
+}
+
 function extractTargets(statement, vars) {
   const out = []
   const add = (value) => {
@@ -2063,11 +2163,26 @@ function extractTargets(statement, vars) {
   if (explicit) return out
 
   // Ohne Pfadparameter: alle Positionsargumente gelten als Ziele. Der
-  // Befehlsname selbst ist kein Ziel und wird entfernt.
+  // Befehlsname selbst ist kein Ziel und wird entfernt. Der Wert eines
+  // Arguments ist kein Ziel, auch wenn er wie ein Pfad aussieht.
   const rest = s.replace(/^\s*[^\s;|()]+/, "")
+  let skipValue = false
   for (const m of rest.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) {
     const v = (m[1] ?? m[2] ?? m[3] ?? "").trim()
-    if (!v || v.startsWith("-")) continue
+    if (skipValue) {
+      skipValue = false
+      // Ein Wert, der mit einem Strich beginnt, ist kein Wert: der Parameter
+      // stand ohne Argument, und das Token gilt wieder als Schalter.
+      if (!v.startsWith("-")) continue
+    }
+    if (!v || v.startsWith("-")) {
+      // "-Param:Wert" und "-Param=Wert" tragen den Wert im Token; ohne Trenner
+      // nimmt ein bekannter Parameter den naechsten Token als Wert.
+      const raw = v.replace(/^-+/, "")
+      const sep = raw.search(/[:=]/)
+      if (sep < 0 && writeValueParameter(raw)) skipValue = true
+      continue
+    }
     if (/^\d+$/.test(v)) continue
     add(v)
   }
@@ -3621,6 +3736,11 @@ export function evaluate(script, options = {}) {
   if (kinds.has("localwrite")) {
     return allowUnlessSubexpressionAsk("git add/commit (lokal, umkehrbar)")
   }
+  // Gepinntes Deploy-Skript: Der Inhalt ist bewusst nicht bewertet (siehe
+  // pinnedDeployScript), deshalb immer Rueckfrage. Die Pruefung steht nach den
+  // Schreib- und Skriptzweigen, damit jede strengere Einordnung eines anderen
+  // Teils zuerst greift; ein deny hat oben ohnehin Vorrang.
+  if (kinds.has("deploy")) return { decision: "ask", reason: DEPLOY_ASK_REASON }
   if (!kinds.size || [...kinds].every((k) => k === "noop")) {
     return allowUnlessSubexpressionAsk("nur Ausgabe")
   }

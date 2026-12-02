@@ -287,6 +287,19 @@ const scoped = [
   ["Remove-Item \"C:\\p\\data.cache\"", "ask"],
   ["if (Test-Path x) { Remove-Item -r -fo \"C:\\p\\data.cache\" }", "ask"],
   ["Remove-Item -r -fo \"C:\\p\"", "deny"],
+
+  // Finding 5 (02.12.2026): Der Wert eines Arguments ist kein Pfadziel. Der
+  // Positions-Zweig von extractTargets las `SilentlyContinue` als Pfad und
+  // verweigerte in geschuetzten Ordnern bzw. fragte nach einem
+  // Phantom-Verzeichnis; ein Argumentwert, der wie ein Pfad aussieht, wurde
+  // als Ziel geprueft.
+  ["Remove-Item foo.txt -ErrorAction SilentlyContinue", "allow"],
+  ["Remove-Item foo.txt -Filter *.log", "allow"],
+  ["Set-Content -Value \"C:\\Windows\\evil.txt\" x.txt", "allow"],
+  ["Set-Content -Value \"C:\\Windows\\evil.txt\" \"C:\\Windows\\x.txt\"", "deny"],
+  // Ohne eigenes Ziel bleibt das Loeschen fail closed.
+  ["Get-ChildItem . | Remove-Item", "deny"],
+  ["Get-ChildItem . | Remove-Item -ErrorAction SilentlyContinue", "deny"],
 ]
 
 // CLI-Allowlists: Grundlage sind die Hilfe-Baeume der installierten Fassungen.
@@ -625,6 +638,11 @@ const gitGuardrails = [
   ["git commit -an -m x", "deny"],
   ["git commit -nm x", "deny"],
   ["git commit -mn x", "allow"],
+  // Ein quotiertes `-m '- …'` beginnt mit einem Strich, traegt aber ein
+  // Leerzeichen: eine Markdown-Aufzaehlung in der Nachricht ist kein
+  // Schalterbuendel (02.12.2026, Falsch-Positiv).
+  ["git commit -m x -m '- anfang'", "allow"],
+  ["git commit -m x -m '- agents: tester.md sperrt Schreiben'", "allow"],
   ["git push -n", "ask"],
   ["git reset --hard HEAD~1", "deny"],
   ["git clean -f", "deny"],
@@ -849,6 +867,54 @@ if (process.platform === "win32") {
     }
   } finally {
     rmSync(skriptTemp, { recursive: true, force: true })
+  }
+
+  // Einzige Ausnahme fuer ein schreibendes Skript (02.12.2026): das
+  // Deploy-Werkzeug dieses Repos, gebunden an Pfad, Dateiinhalt (SHA256) und
+  // eine feste Aufrufmenge. Das Ergebnis bleibt "ask"; jede Abweichung faellt
+  // auf die normale Bewertung zurueck.
+  const deployDir = mkdtempSync(join(tmpdir(), "guard-deploy-"))
+  try {
+    mkdirSync(join(deployDir, "scripts"))
+    const deploySource = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "deploy.ps1")
+    const deployTarget = join(deployDir, "scripts", "deploy.ps1")
+    writeFileSync(deployTarget, readFileSync(deploySource))
+    writeFileSync(join(deployDir, "scripts", "andere.ps1"), readFileSync(deploySource))
+    const deployOpts = {
+      base: deployDir,
+      roots: [deployDir],
+      home: "C:\\Users\\u",
+      temp: "C:\\Users\\u\\AppData\\Local\\Temp",
+    }
+    const deployCases = [
+      ["pwsh -NoProfile -File scripts\\deploy.ps1", "ask", "Deploy-Skript"],
+      ["pwsh -File .\\scripts\\deploy.ps1 -Check", "ask", "Deploy-Skript"],
+      ["pwsh -File scripts/deploy.ps1 -SkipTests", "ask", "Deploy-Skript"],
+      // Anderer Pfad mit gleichem Inhalt: keine Ausnahme.
+      ["pwsh -File scripts\\andere.ps1", "deny", "Aufruf ueber &"],
+      // Zielparameter wuerden die Wirkung verschieben: keine Ausnahme.
+      ["pwsh -File scripts\\deploy.ps1 -Target C:\\work\\anders", "deny", "Aufruf ueber &"],
+      // Umleitung ist ein eigenes Schreibziel: keine Ausnahme.
+      ["pwsh -File scripts\\deploy.ps1 > C:\\ausserhalb\\out.txt", "deny", "Aufruf ueber &"],
+      // Ein anderes Arbeitsverzeichnis verankert den relativen Pfad nicht.
+      ["pwsh -WorkingDirectory C:\\Windows\\Temp -File scripts\\deploy.ps1", "ask", "Arbeitsordner unklar"],
+      // Ein deny eines anderen Teils behaelt Vorrang.
+      ["pwsh -File scripts\\deploy.ps1; git reset --hard HEAD~1", "deny", "verwirft Arbeitsstand"],
+    ]
+    for (const [script, want, reason] of deployCases) {
+      printSkriptCheck(script, evaluate(script, deployOpts), want, reason)
+    }
+    // Der Pin deckt genau den geprueften Inhalt: eine Aenderung hebt die
+    // Ausnahme auf, danach gilt wieder die normale Bewertung.
+    writeFileSync(deployTarget, `${readFileSync(deploySource, "utf8")}\n# geaendert\n`)
+    printSkriptCheck(
+      "pwsh -File scripts\\deploy.ps1 (Inhalt geaendert)",
+      evaluate("pwsh -File scripts\\deploy.ps1", deployOpts),
+      "deny",
+      "Aufruf ueber &",
+    )
+  } finally {
+    rmSync(deployDir, { recursive: true, force: true })
   }
 }
 console.log("-- Skriptinhalt (Weg 2)\n")

@@ -26,6 +26,12 @@ Nur über `deploy.ps1` (Windows) oder `deploy.sh`. Das Skript prüft `test.mjs`,
 `~/.codex/hooks` (Codex-Guard). Beide Laufzeitkopien sind schreibgeschützt;
 einzelne Dateien werden nicht dorthin geschrieben.
 
+`src/guard.js` pinnt den Inhalt von `scripts/deploy.ps1` (`DEPLOY_SCRIPT_SHA256`);
+nur dieser Inhalt wird gefragt statt verweigert. Jede Änderung an `deploy.ps1`
+zieht den neuen Hash im selben Änderungssatz mit, sonst bleibt der Aufruf `deny`.
+Der erste Deploy danach läuft von Hand, weil der laufende Guard noch den alten
+Hash hält.
+
 ## Regeln
 
 - **Fail closed:** Unbekanntes bleibt `ask`; ein `deny` wird nie überschrieben.

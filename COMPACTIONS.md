@@ -4076,3 +4076,141 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
 
 
 
+
+=============== Compaction 02.12.2026 / Falsch-Positiv no-verify ================
+## Objective
+- **Current:** Commit-Nachrichten mit Markdown-Aufzaehlung (`-m '- …'`) wurden
+  als `--no-verify` abgelehnt; der Falsch-Positiv ist behoben und getestet.
+
+## Work State
+- **Completed:** `commitNoVerifyShort` in `src/guard.js` prueft nur noch reine
+  Buchstabenfolgen (`/^-[A-Za-z]+$/`); zwei Gegenproben in `test/test.mjs`.
+  `node test/test.mjs` 1065/1065, `test-wiring`, `bench-mcp`, `pytest tests`,
+  `ruff check`, `ruff format --check` und `pyright` je Exitcode 0.
+- **Open:** Deploy in `~/.config/opencode/plugins/permission-guard/` und Commit
+  durch den Nutzer; beides wurde nicht ausgefuehrt.
+
+## Important Details
+- **Ursache:** `tokenizeCli` behaelt Leerzeichen innerhalb von Zitaten, das
+  Argument `- anfang` kommt also als ein Token an. `/^-[^-]/` traf es, die
+  zeichenweise Suche nach `n` brach erst bei `m`/`F`/`C`/`c`/`t`/`S`/`u` ab und
+  fand das `n` in " anfang".
+- **Warum die Regex und nicht das Argument-Ueberspringen:** Ein echter
+  Kurzoptions-Buendel besteht bei `git commit` ausschliesslich aus
+  ASCII-Buchstaben. Die Regex ist damit nicht schwacher als das Modell, das
+  Argumente nach `-m`/`-F` ueberspringt, aber ohne getopt-Nachbau: Sie muss
+  `-am` (Wert im Folgetoken), `--message=…`, `--`-Trenner und
+  `-C<ref>`-Schreibweisen nicht nachbilden und kann keinen echten Schalter
+  verlieren (fail closed bleibt).
+- **Grenze:** Ein Token wie `-namend` gilt weiter als Buendel und trifft; das ist
+  die strengere Lesart und gewollt.
+- **Codex-Seite:** `codex_guard.py` trennt Tokens auch innerhalb von Zitaten und
+  meldet fuer den Fall bereits nichts. `test/shared-cases.jsonl` fuehrt nur
+  Deny-Faelle und blieb deshalb unveraendert.
+- **Nebenbefund offen:** `Remove-Item <pfad> -ErrorAction SilentlyContinue`
+  wurde als "geschuetzter Pfad: …\opencode\silentlycontinue" abgelehnt
+  (Vermutung: Argument hinter einem Argument-Flag wird als Pfad aufgeloest).
+  Nicht untersucht, nur auf Freigabe. **Nachtrag:** im folgenden Block
+  untersucht und behoben.
+
+## Next Move
+1. Nutzer: `deploy.ps1` ausfuehren und den Stand committen; OpenCode danach neu
+   starten, damit der Spiegel geladen wird.
+2. Optional: Nebenbefund `-ErrorAction` getrennt untersuchen.
+
+=============== Compaction 02.12.2026 / Argumentwert kein Pfadziel ================
+## Objective
+- **Current:** Der Nebenbefund aus der Nachbarsession ist behoben: der Wert
+  eines Arguments (`-ErrorAction SilentlyContinue`) galt als Pfadziel.
+
+## Work State
+- **Completed:** `extractTargets` in `src/guard.js` ueberspringt im
+  Positions-Zweig den Wert bekannter Parameter (`WRITE_VALUE_FLAGS`,
+  `WRITE_SWITCH_FLAGS` nur zur Mehrdeutigkeitspruefung). Sechs neue Faelle in
+  `test/test.mjs`. `node test/test.mjs` 1071/1071; `test-wiring`, `bench-mcp`,
+  `pytest tests`, `ruff check`, `ruff format --check`, `pyright` je Exitcode 0.
+- **Open:** Deploy und Commit durch den Nutzer.
+
+## Important Details
+- **Ursache (gemessen):** Ohne `-Path`/`-LiteralPath`/`-Destination` nahm der
+  Positions-Zweig jedes Token ohne Strich als Ziel. `SilentlyContinue` wurde
+  gegen den cwd aufgeloest: in `~/.config/opencode` ergab das
+  `geschuetzter Pfad: …\opencode\silentlycontinue`, im Projekt
+  `Loeschen: Verzeichnis: SilentlyContinue`. Dieselbe Form verweigerte
+  `Set-Content -Value "C:\Windows\evil.txt" x.txt`.
+- **Richtung:** Der Fehler war fail closed (das Phantomziel kann nur zusaetzlich
+  verweigern), kostete aber Rueckfragen und verweigerte harmlose Aufrufe.
+- **Aufloesung:** Nur eindeutige Praefixe zaehlen (`-ErrorA` ja, `-E` nein,
+  weil erroraction/errorvariable/encoding kollidieren). Schalter wie `-Verbose`
+  und `-Force` stehen in `WRITE_SWITCH_FLAGS`, damit `-v`/`-f` mehrdeutig
+  bleiben und ein Pfad danach weiter als Ziel gilt. Unbekannte Parameter
+  ueberspringen nichts (fail closed).
+- **Grenze:** `Get-ChildItem . | Remove-Item -ErrorAction SilentlyContinue`
+  bleibt `deny` — jetzt mit `unpruefbar: Ziel unklar`, wie die Form ohne
+  Argument. Ein Loeschen aus der Pipeline hat kein pruefbares Ziel.
+- **Codex-Seite:** `codex_guard.py` liest Nicht-Strich-Tokens nur bei
+  rekursiven Loeschungen als Ziel (`is_mass_deletion`); kein beobachteter Fall,
+  deshalb unveraendert. `shared-cases.jsonl` enthaelt nur Git-Faelle.
+- **Pruefnotiz:** `-EA` ist in PowerShell ein Parameter-Alias, kein Praefix;
+  der Guard loest nur Praefixe auf und bleibt dort bei `ask`.
+
+## Next Move
+1. Nutzer: `deploy.ps1` ausfuehren, committen, OpenCode neu starten.
+2. Optional: den Alias `-EA` aufnehmen, falls er im Alltag stoert.
+
+## Relevant Files
+- `src/guard.js`: `extractTargets`, `writeValueParameter`, `WRITE_VALUE_FLAGS`.
+- `test/test.mjs`: sechs Faelle unter "Finding 5".
+
+================ Compaction 02.12.2026 / Deploy-Ausnahme ================
+## Objective
+- **Current:** `scripts/deploy.ps1` soll wahlweise der Nutzer oder der Agent
+  starten koennen. Der Agentenweg ist jetzt genau einmal freigebbar ("ask"),
+  ohne das Skript umzubauen.
+
+## Work State
+- **Completed:** `src/guard.js` kennt eine einzige Ausnahme fuer ein
+  schreibendes Skript (`pinnedDeployScript`, `DEPLOY_SCRIPT_SHA256`), neun
+  Faelle in `test/test.mjs`, README/README_de, METHODOLOGY, SECURITY und
+  AGENTS.md ergaenzt.
+- **Open:** Alle sechs Gates erneut laufen lassen; Commit und Deploy durch den
+  Nutzer. Das erste Deploy nach dieser Aenderung muss von Hand laufen.
+
+## Important Details
+- **Messung (warum kein Umbau):** `& node`/`& python` zu entfernen half
+  nicht. Eine `&`-freie Kopie blieb `deny`, jetzt aus `scopeWrites`:
+  "unpruefbar: Kontrollfluss mit Zustandsaenderung: if ($configFromRepo) { … }".
+  Die Ziele entstehen aus `$HOME` und `$PSScriptRoot`; `$PSScriptRoot` loest
+  der Guard bewusst nie auf, und `~/.config/opencode`/`~/.codex` stehen in
+  `deniedRoots`. Ein `ask` war fuer dieses Skript also nicht erreichbar.
+- **Warum das `&` bleibt:** `& (Join-Path …)` ist die einzige
+  arbeitsordner-unabhaengige Aufrufform. `.scriptserify-runtime-acl.ps1`
+  funktioniert nur, wenn der Aufrufer im Skriptordner steht — der Umbau waere
+  eine Verschlechterung gewesen.
+- **Form der Ausnahme:** Pfad `<Projekt>scriptsdeploy.ps1` (zusaetzlich
+  `<Projekt>	oolspermission-guardscriptsdeploy.ps1` fuer den Aufruf aus dem
+  aeusseren Repo), SHA256 des Dateiinhalts, hoechstens `-NoProfile`/`-NoLogo`
+  vor `-File` und `-Check`/`-SkipTests` danach. Ergebnis immer `ask`, nie
+  `allow`; ein deny eines anderen Teils bleibt vorrangig. `-Target`,
+  Umleitung, anderes Arbeitsverzeichnis oder geaenderter Inhalt fallen auf die
+  normale Bewertung zurueck.
+- **Nebenbefund (nicht geaendert):** `<# … #>`-Bloecke entfernt der Guard
+  nicht, nur `#`-Zeilen. Die `.EXAMPLE`-Zeilen in `deploy.ps1` gelten deshalb
+  als Befehle und lesen das Skript erneut; bei einer `&`-freien Kopie erklärte
+  das den doppelten Grund-Praefix.
+- **Grenze:** Der Pin deckt nur den Inhalt. Wer `deploy.ps1` aendert, muss den
+  Hash im selben Aenderungssatz mitziehen; der laufende Guard haelt bis zum
+  Deploy noch den alten Wert und verweigert weiter.
+
+## Next Move
+1. Sechs Gates laufen lassen (test.mjs, test-wiring, bench-mcp, pytest, ruff,
+   ruff format --check, pyright).
+2. Nutzer: committen, `deploy.ps1` von Hand ausfuehren, OpenCode neu starten.
+   Danach kann der Agent den Aufruf mit einer Rueckfrage wiederholen.
+
+## Relevant Files
+- `src/guard.js`: `pinnedDeployScript`, `DEPLOY_SCRIPT_SHA256`,
+  `classifyCommand` (pwsh-Zweig), `evaluate` (kinds "deploy").
+- `test/test.mjs`: Deploy-Faelle im win32-Skriptblock.
+- `README.md`, `README_de.md`, `METHODOLOGY.md`, `CHANGELOG.md`.
+- `scripts/deploy.ps1`: unveraendert, Hash bildet den Stand ab.
