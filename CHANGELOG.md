@@ -685,6 +685,33 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Behoben
 
+- **Argumentwert galt als Pfadziel (02.12.2026):** `extractTargets` nimmt ohne
+  expliziten Pfadparameter (`-Path`, `-LiteralPath`, `-Destination`) jedes
+  Argument ohne Strich als Ziel. Der Wert von `-ErrorAction`
+  (`SilentlyContinue`), `-Filter`, `-Credential`, `-Value`, `-Encoding` und
+  ähnlichen landete damit als Pfad: `Remove-Item x -ErrorAction
+  SilentlyContinue` wurde je nach Arbeitsordner als
+  `geschuetzter Pfad: …\opencode\silentlycontinue` verweigert oder als
+  `Loeschen: Verzeichnis: SilentlyContinue` zurückgefragt, und
+  `Set-Content -Value "C:\Windows\evil.txt" x.txt` scheiterte, obwohl das Ziel
+  im Projekt lag. Der Positions-Zweig überspringt jetzt den Wert bekannter
+  Parameter (`WRITE_VALUE_FLAGS`, eindeutige Präfixe; Schalter und mehrdeutige
+  Abkürzungen überspringen nichts, unbekannte Parameter bleiben Ziel — fail
+  closed). `test/test.mjs` um sechs Fälle ergänzt, 1071/1071 bestanden.
+  `codex_guard.py` blieb unverändert: dort werden Nicht-Strich-Tokens nur bei
+  rekursiven Löschungen als Ziel gelesen, kein beobachteter Fall.
+- **Falsch-Positiv `--no-verify` bei Markdown-Nachricht (02.12.2026):**
+  `src/guard.js`, `commitNoVerifyShort`: Jeder Token wurde mit `/^-[^-]/`
+  geprüft, also „beginnt mit einem einzelnen Strich“. Der Tokenizer behält
+  Leerzeichen in Anführungszeichen, ein Nachrichtenblock `-m '- anfang'` kam
+  deshalb als Token `- anfang` an; dessen `n` wurde als `-n` gelesen und der
+  Commit als `--no-verify` abgelehnt. Geprüft werden jetzt nur reine
+  Buchstabenfolgen (`/^-[A-Za-z]+$/`), also echte Schalterbündel. `-n`, `-an`
+  und `-nm` bleiben `deny`, `-mn` (Nachricht „n“) bleibt erlaubt. `test/test.mjs`
+  um zwei Gegenproben ergänzt (`git commit -m x -m '- anfang'` und der
+  gemeldete Agenten-Aufruf), 1065/1065 bestanden. Der Codex-Guard
+  (`codex_guard.py`) hatte den Fehler nicht: sein Tokenizer trennt auch
+  innerhalb von Zitaten.
 - **Eigenes Secret-Muster im CHANGELOG maskiert (27.11.2026):** Das wörtliche
   OpenCode-Schlüsselpräfix in der Beschreibung der `pre-commit`-Prüfung ist zu
   `oc_sk…` gekürzt. Der Secret-Scan schlägt damit nicht mehr auf die eigene

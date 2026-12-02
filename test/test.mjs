@@ -287,6 +287,19 @@ const scoped = [
   ["Remove-Item \"C:\\p\\data.cache\"", "ask"],
   ["if (Test-Path x) { Remove-Item -r -fo \"C:\\p\\data.cache\" }", "ask"],
   ["Remove-Item -r -fo \"C:\\p\"", "deny"],
+
+  // Finding 5 (02.12.2026): Der Wert eines Arguments ist kein Pfadziel. Der
+  // Positions-Zweig von extractTargets las `SilentlyContinue` als Pfad und
+  // verweigerte in geschuetzten Ordnern bzw. fragte nach einem
+  // Phantom-Verzeichnis; ein Argumentwert, der wie ein Pfad aussieht, wurde
+  // als Ziel geprueft.
+  ["Remove-Item foo.txt -ErrorAction SilentlyContinue", "allow"],
+  ["Remove-Item foo.txt -Filter *.log", "allow"],
+  ["Set-Content -Value \"C:\\Windows\\evil.txt\" x.txt", "allow"],
+  ["Set-Content -Value \"C:\\Windows\\evil.txt\" \"C:\\Windows\\x.txt\"", "deny"],
+  // Ohne eigenes Ziel bleibt das Loeschen fail closed.
+  ["Get-ChildItem . | Remove-Item", "deny"],
+  ["Get-ChildItem . | Remove-Item -ErrorAction SilentlyContinue", "deny"],
 ]
 
 // CLI-Allowlists: Grundlage sind die Hilfe-Baeume der installierten Fassungen.
@@ -625,6 +638,11 @@ const gitGuardrails = [
   ["git commit -an -m x", "deny"],
   ["git commit -nm x", "deny"],
   ["git commit -mn x", "allow"],
+  // Ein quotiertes `-m '- …'` beginnt mit einem Strich, traegt aber ein
+  // Leerzeichen: eine Markdown-Aufzaehlung in der Nachricht ist kein
+  // Schalterbuendel (02.12.2026, Falsch-Positiv).
+  ["git commit -m x -m '- anfang'", "allow"],
+  ["git commit -m x -m '- agents: tester.md sperrt Schreiben'", "allow"],
   ["git push -n", "ask"],
   ["git reset --hard HEAD~1", "deny"],
   ["git clean -f", "deny"],
