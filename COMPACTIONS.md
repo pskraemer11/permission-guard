@@ -4040,7 +4040,7 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
 - **Reusable Guard:** Consumer rufen `permission-guard/.github/workflows/guard.yml@<SHA>`; `python-project-template`, `pareto-llm-picker` und `SimpleNote2Joplin` sind auf `eeecc973...` gepinnt. `permission-guard` ist im Template nicht mehr Required Check. `@main` koppelt sonst alle Repos an jeden Guard-Commit.
 - **Free/Privat:** Rulesets und Branch-Protection gibt es nur oeffentlich; private Repos haben nur zizmor, CodeQL/dependency-review sind dort lizenzgebunden.
 - **Pinning:** checkout v7.0.1 `3d3c...`, setup-node v7 `949f...`, setup-python v7 `6d4f...`; `persist-credentials: false`; Dependabot `cooldown.default-days: 7`; zizmor ohne Advisory.
-- **Befund/Fix:** Das woertliche `oc_sk_` im Guard-CHANGELOG liess den Linux-Grep des Reusable-Workflows in allen Consumern rot werden; maskiert zu `oc_sk…` (PR #32).
+- **Befund/Fix:** Das woertliche `oc_sk…` im Guard-CHANGELOG liess den Linux-Grep des Reusable-Workflows in allen Consumern rot werden; maskiert zu `oc_sk…` (PR #32).
 
 ## Work State
 ### Completed
