@@ -8,6 +8,22 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Hinzugefügt
 
+- **Issue-Formulare und Discussions (02.12.2026):** `.github/ISSUE_TEMPLATE/`
+  enthält `bug_report.yml` (Befehl/MCP-Aufruf, tatsächliche Entscheidung samt
+  Grundzeile, Erwartung, Version, Laufzeit, OS, Konfiguration ohne Schlüssel),
+  `question.yml` (konkrete Frage mit Kontext) und `config.yml` (leere Issues aus,
+  Verweise auf Discussions und die private Security-Meldung). Beide Formulare
+  erinnern an das Entfernen von Geheimnissen und persönlichen Pfaden; das
+  Bug-Formular erlaubt ausdrücklich deutsche Berichte. Discussions sind im Repo
+  aktiviert.
+- **Beispiel für die statische Ebene (02.12.2026):**
+  `docs/opencode.permissions.example.jsonc` zeigt den Auszug aus
+  `~/.config/opencode/opencode.jsonc`, der mit dem Guard zusammenspielt:
+  vertraute Projekt- und Temp-Ordner erlaubt, Geheimnis- und
+  Konfigurationspfade gesperrt, alles andere `ask`; dazu die Regeln „letzte
+  passende Regel gewinnt", „`policies` können nur verbieten" und „ein `allow`
+  erzeugt keine Guard-Logzeile". Die Pfade sind Platzhalter, nicht die
+  Live-Konfiguration.
 - **Deploy-Aufruf nur mit Rückfrage (02.12.2026):** `deploy.ps1` kopiert in die
   schreibgeschützten Laufzeitordner; seine Ziele entstehen aus `$HOME` und
   `$PSScriptRoot`, die der Guard bewusst nicht auflöst. Die Inhaltsbewertung
@@ -191,6 +207,21 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   Guard → Reviewer mit `allow`/`deny`/`ask` je Stufe. `README.md` ist
   gleichgezogen. Dabei korrigiert: Pfad-Tippfehler `~/.condig` → `~/.config`,
   „Des weiteren“ → „Des Weiteren“, „Zweifelfälle“ → „Zweifelsfälle“.
+- **README entdoppelt, Detailwissen in der METHODOLOGY (02.12.2026):** Aus
+  `README.md`/`README_de.md` sind „Problem“ und „Lösung“ zu einem kurzen
+  Abschnitt „Problem und Lösung“ zusammengefasst, der auf `METHODOLOGY.md`
+  verweist. Die Abschnitte „Was erlaubt wird“ und „Was **nicht** erlaubt wird“
+  stehen jetzt in `METHODOLOGY_de.md` („Was erlaubt wird (Kurzform)“,
+  „Was nicht erlaubt wird (Tabelle)“) und `METHODOLOGY.md` („What is allowed
+  (short form)“, „What is not allowed (table)“). Neu in beiden METHODOLOGY-Dateien
+  ist „Statische Ebene: die `permissions`“: wie `opencode.jsonc` mit dem Guard
+  zusammenspielt (letzte Regel gewinnt, `policies` nur `allow`/`deny`, `allow`
+  ohne Guard-Logzeile) und wo die Codex-Fassung verankert ist
+  (`~/.codex/config.toml` mit `approval_policy`/`sandbox_mode`,
+  `rules/*.rules`, `hooks/codex_guard.py`).
+- **`AGENTS.md` auf Englisch (02.12.2026):** Inhalt unverändert — Prüfungen,
+  Deploy samt SHA256-Pin, Fail-closed-Regel, Historie und der
+  `tmp_path`-Workaround —, jetzt in der Repo-Sprache.
 - **Supply-Chain-Härtung (28.11.2026):** In `permission-guard` und
   `python-project-template` sind alle Actions auf volle Commit-SHAs gepinnt,
   `persist-credentials: false` ist gesetzt, Dependabot nutzt

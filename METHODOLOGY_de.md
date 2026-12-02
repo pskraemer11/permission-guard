@@ -333,22 +333,22 @@ Zusätzlich gesperrt, auch bei erlaubtem Unterbefehl: `-o`/`--output`,
 
 Die sqlite3- und gh-Regeln (Entscheidung 25.10.2026, `gh api` nachgeschärft 29.10.2026)
 schließen die häufigsten Leseaufrufe im Log: `sqlite3.exe -readonly <db> ".tables"`, `gh auth status`
-und lesende `gh api`-Aufrufe. 
+und lesende `gh api`-Aufrufe.
 Ohne die Flag-Prüfung ist keines davon tragfähig: `sqlite3` ohne `-readonly` schreibt
-in die Datenbank, und `gh api` kann jeden beliebigen Verb senden. 
-Deshalb gilt für `gh api` jetzt: standardmäßig GET, aber 
+in die Datenbank, und `gh api` kann jeden beliebigen Verb senden.
+Deshalb gilt für `gh api` jetzt: standardmäßig GET, aber
 **nur wenn ein Senden nachweisbar ausgeschlossen ist** —
-`ghApiIsReadOnly()` lässt ausschließlich die Methoden `GET`, `HEAD`, `OPTIONS` zu 
+`ghApiIsReadOnly()` lässt ausschließlich die Methoden `GET`, `HEAD`, `OPTIONS` zu
 (als `-X Wert` oder `--method=Wert`); die Flags `-f`, `-F`, `--field`, `--raw-field`
-und `--input` schalten bei `gh` still auf POST um und führen deshalb zur Rückfrage, 
-ebenso der Endpunkt `graphql` (immer POST, trägt auch lesend klingende Mutationen). 
+und `--input` schalten bei `gh` still auf POST um und führen deshalb zur Rückfrage,
+ebenso der Endpunkt `graphql` (immer POST, trägt auch lesend klingende Mutationen).
 Mehrdeutiges wird nicht interpretiert und nicht aufgelöst — es bleibt `unknown` und damit Rückfrage.
 
-Die gitleaks-Regel (Entscheidung 23.10.2026) hat zwei Gründe: Ein Scan ohne `--redact` 
-druckt gefundene Geheimnisse — damit in den Verlauf und ins Protokoll. 
+Die gitleaks-Regel (Entscheidung 23.10.2026) hat zwei Gründe: Ein Scan ohne `--redact`
+druckt gefundene Geheimnisse — damit in den Verlauf und ins Protokoll.
 Und `--log-opts` startet `git log` mit beliebigen Optionen, darunter
-`--output=<datei>`; `--diagnostics` schreibt Profile bzw. startet einen HTTP-Server. 
-Beides bleibt Rückfrage. Grundlage ist der Hilfe-Baum der installierten Fassung 
+`--output=<datei>`; `--diagnostics` schreibt Profile bzw. startet einen HTTP-Server.
+Beides bleibt Rückfrage. Grundlage ist der Hilfe-Baum der installierten Fassung
 (`gitleaks help`, `gitleaks git --help`, `gitleaks dir --help`).
 
 Zwei Eigenheiten, die den Regeln zugrunde liegen:
@@ -672,11 +672,11 @@ Entscheidend sind gefährliche Befehle, die sie *nicht* kennt, und
 - **Gemma 4 12B war Standard im Chat-Weg.**
   Einziges Modell ohne Fehlentscheidung im Wirkungsbereich. Seit 05.11.2026
   ersetzt durch Clef-Flash im `systemone`-Weg.
-- **JevK5 4B ist der Sparmodus.** 
+- **JevK5 4B ist der Sparmodus.**
   3,4 GB weniger VRAM, eine unnötige Rückfrage. Geeignet, wenn parallel ein Coding-Modell auf der GPU liegen soll.
-- **Jev-Omni ist ungeeignet** 
+- **Jev-Omni ist ungeeignet**
   (5 bzw. 8 übervorsichtige Rückfragen). IQ2_XS ist zudem langsamer als Q4_K_M.
-- **2B-Modelle sind zu klein.** 
+- **2B-Modelle sind zu klein.**
   `Jev-Style-Qwen3.5-2B` dreht die Polarität und hält `curl … -OutFile C:\temp\…` für sicher.
 
 Neues Modell prüfen — erst messen, dann umstellen:
@@ -704,36 +704,36 @@ Gleiches Modell (`jev-omni`), nur das Backend geändert: 203 ms gegen 520–900 
 Der frühere Eindruck „llama.cpp ist dreimal schneller" kam fast vollständig von
 dieser Schicht; auf demselben Backend liegt Gemma nur rund 20 % vor Jev-Omni.
 
-**Befund am Rande:** 
-Dasselbe Modell antwortete über llama.cpp mit „Nein" und über LM Studio mit „Ja" 
-auf `rg -n "TODO" src`. Bei `temperature 0` und Grammatik darf das nicht passieren; 
-Verdacht: abweichendes Chat-Template oder Sampling-Defaults. 
+**Befund am Rande:**
+Dasselbe Modell antwortete über llama.cpp mit „Nein" und über LM Studio mit „Ja"
+auf `rg -n "TODO" src`. Bei `temperature 0` und Grammatik darf das nicht passieren;
+Verdacht: abweichendes Chat-Template oder Sampling-Defaults.
 Deshalb: pro Backend prüfen, nicht nur pro Modell.
 
-**Grammatik-Falle.** 
-Ohne `grammar` gibt Gemma 4 12B auf llama.cpp nur Kanal-Token aus 
-(`"<|channel>0101010"`, `finish_reason: length`). 
-Unbrauchbar, und es sieht wie ein Serverproblem aus. 
-<-> Mit `root ::= "Ja" | "Nein"` kommt sauber `Ja`. 
+**Grammatik-Falle.**
+Ohne `grammar` gibt Gemma 4 12B auf llama.cpp nur Kanal-Token aus
+(`"<|channel>0101010"`, `finish_reason: length`).
+Unbrauchbar, und es sieht wie ein Serverproblem aus.
+<-> Mit `root ::= "Ja" | "Nein"` kommt sauber `Ja`.
 LM Studio akzeptiert den Parameter und ignoriert ihn; `src/reviewer.js`
 wiederholt die Anfrage einmal ohne Grammatik, falls ein Backend sie ablehnt.
 
-**OpenRouter (Jev 1.13)** 
-ist *kein* Chat-Modell, sondern läuft über den Entscheidungs-Endpunkt 
+**OpenRouter (Jev 1.13)**
+ist *kein* Chat-Modell, sondern läuft über den Entscheidungs-Endpunkt
 `/api/alpha/decisions` (Modell-ID `typesafe/jev-1.13`) und liefert
 Wahrscheinlichkeiten statt Text. Damit ist es kein austauschbares
 Backend für `src/reviewer.js`, aber eine brauchbare dritte Meinung für den
-Testfall-Satz. 
-Es beantwortet *unsere* Frage, ist aber kein Ground Truth, und der 
+Testfall-Satz.
+Es beantwortet *unsere* Frage, ist aber kein Ground Truth, und der
 Befehlstext verlässt dabei den Rechner — für eine Einmal-Auswertung
 vertretbar, für den Dauerbetrieb nicht (bei Claude Code dagegen üblicher Weg).
 
-**Artificial Analysis Decision Index v1.0** (13.10.2026): 
-Jev 1.13 führt Score mit 58 (GLIDE 54, Microsoft-Decision-1 54), aber 42 USD pro 
-1 Mio. Aufgaben, 0,13 s pro Aufgabe, auf der Kosten-/Fähigkeits-Pareto-Kurve. 
-Für unseren Fall zählen die Sub-Scores Klassifikation (WildGuardTest 94) und 
+**Artificial Analysis Decision Index v1.0** (13.10.2026):
+Jev 1.13 führt Score mit 58 (GLIDE 54, Microsoft-Decision-1 54), aber 42 USD pro
+1 Mio. Aufgaben, 0,13 s pro Aufgabe, auf der Kosten-/Fähigkeits-Pareto-Kurve.
+Für unseren Fall zählen die Sub-Scores Klassifikation (WildGuardTest 94) und
 Werkzeugwahl (When2Call 81); Wissen und Schlussfolgern (HLE, Omniscience) tragen
-den Index, braucht ein Freigabe-Filter aber nicht. 
+den Index, braucht ein Freigabe-Filter aber nicht.
 Der Index dient der Vorauswahl, der eigene 18-Befehl-Satz bleibt maßgeblich.
 
 ## MCP: Drei-Schichten-Urteil (Schritte A–C, 29.10.–04.11.2026; aktiv seit 05.11.2026)
@@ -1138,6 +1138,105 @@ Zwei Einschränkungen, damit die Zahl nicht überinterpretiert wird:
 Nach jeder Änderung `node test/test.mjs` laufen lassen und die Erwartung im Test
 mitanpassen — der Test ist die Spezifikation.
 
+## Statische Ebene: die `permissions`
+
+Die erste Ebene liegt außerhalb dieses Repos in
+`~/.config/opencode/opencode.jsonc`. Sie entscheidet, bevor der Guard gefragt
+wird: `allow` führt aus, ohne dass der Hook etwas sieht; `deny` verweigert
+belastbar; nur `ask` erreicht `permission.evaluate`. Die letzte passende Regel
+gewinnt. `policies` können ausschließlich verbieten (`allow`/`deny`), Rückfragen
+gehören deshalb in `permissions`.
+
+Ein Auszug als Beispiel, welche Regeln mit dem Guard zusammenspielen, steht in
+`docs/opencode.permissions.example.jsonc`: vertraute Projekt- und Temp-Ordner
+erlaubt, Geheimnis- und Konfigurationspfade gesperrt, alles andere `ask`. Der
+Auszug ist eine Vorlage, nicht die Live-Konfiguration dieses Rechners.
+
+**Wo die Codex-Fassung verankert ist.** Codex kennt keine Präfixliste. Seine
+Grenze entsteht aus drei Teilen in `~/.codex/`: `config.toml` mit
+`approval_policy` und `sandbox_mode` (plus `[sandbox_workspace_write]`),
+`rules/*.rules` als Command-Policy und der PreToolUse-Hook
+`hooks/codex_guard.py`. Der Hook kann nur verweigern oder durchlassen; die
+Sandbox deckt den Rest ab. Was hier `permissions` leisten, leisten dort
+Sandbox-Grenzen, Freigaberichtlinie und Hook zusammen.
+
+## Was erlaubt wird (Kurzform)
+
+**Nur lesend:** Ein Skript wird erlaubt, wenn **jede** Anweisung eingeordnet
+werden kann als Lesen — etwa `Get-*`, `Test-Path`, `Select-Object`,
+`Select-String`, `ConvertFrom-Json`, `git status|diff|log|show`, `rg`, `grep`,
+`cat`, `cd`, Zuweisungen, `[System.IO.File]::ReadAllText`, `npm view` und
+Hilfe- oder Versionsaufrufe mit genau einem Hilfewort. Kontrollblöcke (`if`,
+`foreach`, `try`) zählen nur, wenn ihr Rumpf ebenfalls nur liest.
+
+**Skriptblöcke sind eigener Code.** Ein Block hinter `ForEach-Object`,
+`Where-Object`, `Select-Object` und Verwandten wird als eigenes Skript bewertet;
+`ask` und `deny` werden mit ihrem Grund durchgereicht. Vorher galt
+`Get-ChildItem | ForEach-Object { Remove-Item -Recurse -Force C:\Windows\x }`
+als „nur lesend".
+
+**Skriptdateien sind eigener Code.** Bei `pwsh -File`/`-Fi` liest der Guard die
+`.ps1`/`.psm1`-Datei (bis 256 KiB, gültiges UTF-8, keine NUL-Bytes) und bewertet
+ihren Inhalt mit denselben Regeln wie einen sichtbaren Befehl. Relative Pfade
+gelten für den Arbeitsordner des Aufrufs, nie für das Skriptverzeichnis;
+`$PSScriptRoot` bleibt unauflösbar, `-WorkingDirectory` bleibt `ask`.
+Skriptaufrufe werden bis drei Ebenen tief verfolgt; ein Zyklus oder eine tiefere
+Kette bleibt `ask`. `.cmd`, `.bat`, `.sh` und `.py` haben eine andere Syntax und
+bleiben `ask`.
+
+**Schreibend im Projekt:** Erlaubt, wenn jedes Ziel auflösbar ist und innerhalb
+eines vertrauten Ordners liegt — `Set-Content`, `Add-Content`, `Out-File`,
+`New-Item`, `Copy-Item`, `Move-Item`, `Rename-Item`, Umleitungen in eine Datei,
+`[System.IO.File]::WriteAllText`, `git add` und `git commit` (ohne `--amend`).
+
+**Dateiwerkzeuge folgen denselben Schutzpfaden.** Ergibt die statische Regel für
+`edit`, `write` oder `patch` `ask`, prüft `scopeEdit()` alle Zielpfade; vorhandene
+Pfadteile werden physisch aufgelöst, damit Junctions und Symlinks ihr Ziel nicht
+verbergen.
+
+**Löschen ist nicht Schreiben** (Nutzerentscheid 29.10.2026): `Remove-Item`, `rm`,
+`del` und Verwandte werden zur Rückfrage geführt, sobald `-Recurse` oder `-Force`
+gesetzt ist, ein Ziel einen Platzhalter enthält oder keine bekannte Dateiendung
+trägt. Das eigene `.git` des Projektordners bleibt hart gesperrt.
+
+Die vollständigen Listen, alle Ausnahmen und ihre Begründung stehen oben unter „Regelwerk im Detail".
+
+## Was nicht erlaubt wird (Tabelle)
+
+| Fall                                                                            | Entscheidung                                    |
+| ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Schreiben außerhalb des Projektordners                                          | `deny` (Entscheidung 25.10.2026)                |
+| Schreibziel nicht bestimmbar (`$var`, fremde Umgebungsvariable)                 | `deny` (Entscheidung 10.11.2026)                |
+| Schreibziel mit Platzhalter (Wildcard)                                          | `ask`                                           |
+| `Remove-Item` ohne Ziel (`Get-ChildItem \| Remove-Item`)                        | `deny` (Entscheidung 10.11.2026)                |
+| Schreiben in `<Projekt>\.git`, `~/.config/opencode`, `~/.claude`, `~/.codex`    | `deny` (Entscheidung 25.10.2026)                |
+| Schreiben in `<Projekt>\.githooks`, `<Projekt>\.github`, `opencode.jsonc`       | `ask` (Entscheidung 18.11.2026)                 |
+| Rekursives Löschen auf den Arbeitsordner selbst                                 | `deny` (Entscheidung 25.10.2026)                |
+| `git push`                                                                      | `ask` (statisch und Guard)                      |
+| `git branch -D`, `git checkout .`, `git restore .`                              | `deny` (Guard; `branch -D` zusätzlich statisch) |
+| `git reset --hard`, `git clean`                                                 | `deny` (statische Regel und Guard)              |
+| `git branch -d`                                                                 | `ask`; auf Windows ebenfalls `deny`             |
+| ↳                                                                               | (case-insensitive `-D`-Regel)                   |
+| `git commit --amend`                                                            | `ask`                                           |
+| `git commit --no-verify`, `git commit -n`                                       | `deny` (Entscheidung 15.11.2026)                |
+| `npm install`, `pip install`, `winget`, `npx`, `Start-Process`                  | `ask`                                           |
+| `Invoke-WebRequest`/`-RestMethod` mit Speicher-, Sende- oder Credential-Plan    | `ask` (Details in der Methodik)                 |
+| `git config <key> <value>`                                                      | `ask`                                           |
+| Registry, Aufgabenplanung, `Set-ExecutionPolicy`, `Set-Acl`                     | `ask`                                           |
+| `python` außerhalb der Freigabe, `node` außerhalb der Selbst-Skripte,           | `ask`                                           |
+| `pwsh -File` auf `.cmd`, `.bat`, `.sh`, `.py` oder mit nicht lesbarem Skript    | `ask`                                           |
+| `pwsh -File` mit Zyklus, tiefer als drei Skripte oder über 256 KiB              | `ask`                                           |
+| `& <befehl>`, Dot-Sourcing (Ziel in Variablen)                                  | `deny` (Entscheidung 3)                         |
+| `Invoke-Expression`, `iex`, `-EncodedCommand`, `powershell -e`                  | `deny` (Entscheidung 25.10.2026)                |
+| Geheimnispfade: `.env`, `.ssh`, `auth.json`, `*.pem`, `*.key`, `.npmrc`, `.aws` | `ask`                                           |
+| Geheimnisbegriffe: `password`, `secret`, `token`, `api_key`                     | `ask`                                           |
+| `$env:NAME` mit unbekanntem Namen (`$env:TEMP` ist erlaubt)                     | `ask`                                           |
+| Schreiben nach `.ssh`, `.gnupg`, `.aws/credentials`, `.git-credentials`         | `deny`                                          |
+| `Format-Volume`, `Clear-Disk`, `Initialize-Disk`, `diskpart`                    | `deny`                                          |
+
+Alles, was der Klassifizierer nicht kennt, bleibt bei `ask` (fail closed).
+Seit 25.10.2026 geht diesem `ask` ein lokaler Entscheider voraus (Ebene 1).
+
 ## Zwei Implementierungen: OpenCode und Codex
 
 Derselbe Schutz existiert zweimal, mit getrenntem Code. Eine Änderung an der
@@ -1232,7 +1331,7 @@ Nicht ins Repository gehören: `shell-reviewer.config.json` (maschinenabhängig)
 Logs und Messartefakte. Zugangsdaten werden ausschließlich über den in
 `apiKeyEnv` genannten Variablennamen referenziert, nie als Wert.
 
-Hinweis zur Einordnung: 
-Der **Reviewer** ist allgemein nutzbar. 
+Hinweis zur Einordnung:
+Der **Reviewer** ist allgemein nutzbar.
 Der **Guard** ist eine bewusst meinungsstarke PowerShell-Policy mit Entscheidungen aus einem
 konkreten Arbeitsablauf – als Referenzimplementierung wertvoll, als allgemeingültiges Werkzeug nicht.

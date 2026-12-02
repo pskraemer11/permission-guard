@@ -1,13 +1,26 @@
 # permission-guard
 
-Because the OpenCode harness, unlike ChatGPT/Codex, ships no sandbox that protects
-the operating system and forbidden paths — and running a VM or container instead
-costs a lot of resources — I built a permission guard for OpenCode that consists of
-several layers.
+## Why this exists
 
-Statically defined are the `permissions` in `~/.config/opencode/opencode.jsonc`.
-On top of that, hooks and gates inspect shell and MCP calls. For doubtful cases a
-local LLM acts as reviewer — the dynamic layer.
+The OpenCode harness, unlike ChatGPT/Codex, ships no sandbox that protects the
+operating system and forbidden paths — and running it inside a VM or container
+costs a lot of resources. So I built a permission guard for OpenCode that consists
+of three layers:
+
+1. A large, statically defined `permissions` block in
+   `~/.config/opencode/opencode.jsonc`.
+2. Checks that inspect shell and MCP calls.
+3. A local LLM as reviewer for doubtful cases — the dynamic layer.
+
+Static rules have one advantage: they are mandatory and not a matter of the
+model's judgement. And one drawback: they match only the first word of a command.
+Real agent calls often start with `cd`, a variable or a pipe — the rule does not
+apply, and the prompt is back. This guard reads the whole command: it allows what
+provably only reads or only writes inside the project, refuses what it cannot
+prove, and asks a local decision model for the grey zone. No sandbox — but no
+blind approvals either.
+
+## Workflow
 
 A request passes through these layers:
 
@@ -36,55 +49,23 @@ Agent: shell command or MCP call
         └─ no / timeout / error ──────────────────────────────▶ ask the user
 ```
 
-The plugin raises an `ask` from the static rules to `allow` when the script
-demonstrably only reads, or only writes into trusted folders. An `allow` or `deny`
-from the static rules is never touched.
+## Problem and solution
 
-## Problem
+Static rules match the **prefix** of a command. An agent almost always starts
+with `cd`, a variable or a pipe, so the rule misses and a prompt appears although
+nothing is being written.
 
-The static rules in `opencode.jsonc` match the **prefix** of a command:
+The guard hooks into `permission.evaluate` and reads the **whole** command: it
+raises `ask` to `allow` only when the script provably only reads or only writes
+into trusted folders. Trusted are the session's project folder and
+`%TEMP%\opencode`; an `allow` or `deny` from the static rules is never touched.
 
-```jsonc
-{ "action": "shell", "resource": "Get-ChildItem *", "effect": "allow" }
-```
+How the classification works in detail — command splitting, path resolution,
+exceptions, the full lists and the short form of denials and prompts — is in
+`METHODOLOGY.md` under "Rule set in detail".
 
-An agent almost never calls `Get-ChildItem ...` directly, though. It writes
-something like:
-
-```powershell
-cd "C:\...\Projekt"
-"=== Status ==="
-git status
-Get-ChildItem -Force | Select-Object Name
-```
-
-The command starts with `cd`, so no rule matches, so `ask`. The result: a
-prompt every few seconds although nothing is being written.
-
-## Solution
-
-The plugin hooks into `permission.evaluate` and raises an **`ask` to `allow`**
-when the script demonstrably only reads — or only writes into **trusted
-folders**. It **never** touches `allow` or `deny`; the static rules remain the
-hard boundary.
-
-Exactly two locations are trusted:
-
-- the session's project folder (`ctx.location.directory`)
-- `%TEMP%\opencode`
-
-A narrowly bounded exception permits installing and updating the checked Ruff
-user baseline: create `APPDATA\ruff` and copy only
-`staging/ruff-global-baseline.toml` to `APPDATA\ruff\ruff.toml`. This does
-**not** make `APPDATA` a trusted root; other files, subfolders and write
-commands stay denied.
-
-Relative paths are resolved against the project folder; a `cd <absolute>` in
-the script moves the reference point. Only unambiguously assigned variables
-(`$f = "C:\p\x.txt"`) are resolved; everything else stays `ask`.
-
-The global load context without a project (base = user profile) deliberately
-does not register itself; otherwise the entire profile would be trusted.
+Which static rules interact with the guard is shown in
+`docs/opencode.permissions.example.jsonc` (an excerpt, not a live configuration).
 
 ## Installation
 
@@ -201,83 +182,6 @@ does **not** take effect immediately:
 You can verify this in the guard log: compare the timestamp of the last `setup:`
 line against the modification time of the configuration file.
 
-## What is allowed
-
-**Read-only:** A script is allowed when **every** statement can be classified as
-reading — for example `Get-*`, `Test-Path`, `Select-Object`, `Select-String`,
-`ConvertFrom-Json`, `git status|diff|log|show`, `rg`, `grep`, `cat`, `cd`,
-assignments, `[System.IO.File]::ReadAllText`, `npm view`, and help or version
-calls with exactly one help word. Control blocks (`if`, `foreach`, `try`) count
-only when their body reads as well.
-
-**Script blocks are code of their own.** A block behind `ForEach-Object`,
-`Where-Object`, `Select-Object` and relatives is judged as its own script; `ask`
-and `deny` are passed through with their reason. Before that,
-`Get-ChildItem | ForEach-Object { Remove-Item -Recurse -Force C:\Windows\x }`
-counted as "read-only".
-
-**Script files are code of their own.** For `pwsh -File`/`-Fi` the guard reads
-the `.ps1`/`.psm1` file (up to 256 KiB, valid UTF-8, no NUL bytes) and judges
-its content with the same rules as a visible command. Relative paths resolve
-against the working folder of the call, never against the script's folder;
-`$PSScriptRoot` stays unresolvable, and `-WorkingDirectory` stays `ask`. Nested
-script calls are followed up to three levels; a cycle or a deeper chain stays
-`ask`. `.cmd`, `.bat`, `.sh` and `.py` have a different syntax and stay `ask`.
-
-**Writing inside the project:** allowed when every target is resolvable and lies
-inside a trusted folder — `Set-Content`, `Add-Content`, `Out-File`, `New-Item`,
-`Copy-Item`, `Move-Item`, `Rename-Item`, redirection into a file,
-`[System.IO.File]::WriteAllText`, `git add` and `git commit` (without `--amend`).
-
-**File tools follow the same protection paths.** When the static rule for `edit`,
-`write` or `patch` yields `ask`, `scopeEdit()` checks all target paths; existing
-path parts are resolved physically so that junctions and symlinks cannot hide
-their target.
-
-**Deleting is not writing** (user decision 29.10.2026): `Remove-Item`, `rm`,
-`del` and relatives lead to a prompt as soon as `-Recurse` or `-Force` is set, a
-target contains a wildcard, or it carries no known file extension. The project
-folder's own `.git` stays hard-blocked.
-
-The complete lists, all exceptions and their reasoning are in `METHODOLOGY.md`
-under "Regelwerk im Detail".
-
-## What is **not** allowed
-
-| Case                                                                          | Decision                                        |
-| ----------------------------------------------------------------------------- | ----------------------------------------------- |
-| writing outside the project folder                                            | `deny` (decision 25.10.2026)                    |
-| write target not determinable (`$var`, foreign environment variable)          | `deny` (decision 10.11.2026)                    |
-| write target with a wildcard                                                  | `ask`                                           |
-| `Remove-Item` without a target (`Get-ChildItem \| Remove-Item`)               | `deny` (decision 10.11.2026)                    |
-| writing into `<project>\.git`, `~/.config/opencode`, `~/.claude`, `~/.codex`  | `deny` (decision 25.10.2026)                    |
-| writing into `<project>\.githooks`, `<project>\.github`, `opencode.jsonc`     | `ask` (decision 18.11.2026)                     |
-| recursive deletion on the working folder itself                               | `deny` (decision 25.10.2026)                    |
-| `git push`                                                                    | `ask` (static and guard)                        |
-| `git branch -D`, `git checkout .`, `git restore .`                            | `deny` (guard; `branch -D` additionally static) |
-| `git reset --hard`, `git clean`                                               | `deny` (static rule and guard)                  |
-| `git branch -d`                                                               | `ask`; on Windows also `deny`                   |
-| ↳                                                                             | (case-insensitive `-D` rule)                    |
-| `git commit --amend`                                                          | `ask`                                           |
-| `git commit --no-verify`, `git commit -n`                                     | `deny` (decision 15.11.2026)                    |
-| `npm install`, `pip install`, `winget`, `npx`, `Start-Process`                | `ask`                                           |
-| `Invoke-WebRequest`/`-RestMethod` with a save, send or credential plan        | `ask` (details in the methodology)              |
-| `git config <key> <value>`                                                    | `ask`                                           |
-| registry, task scheduler, `Set-ExecutionPolicy`, `Set-Acl`                    | `ask`                                           |
-| `python` outside the allowance, `node` outside the self scripts,              | `ask`                                           |
-| `pwsh -File` on `.cmd`, `.bat`, `.sh`, `.py`, or with an unreadable script    | `ask`                                           |
-| `pwsh -File` with a cycle, deeper than three scripts, or over 256 KiB         | `ask`                                           |
-| `& <command>`, dot-sourcing (target in variables)                             | `deny` (decision 3)                             |
-| `Invoke-Expression`, `iex`, `-EncodedCommand`, `powershell -e`                | `deny` (decision 25.10.2026)                    |
-| secret paths: `.env`, `.ssh`, `auth.json`, `*.pem`, `*.key`, `.npmrc`, `.aws` | `ask`                                           |
-| secret terms: `password`, `secret`, `token`, `api_key`                        | `ask`                                           |
-| `$env:NAME` with an unknown name (`$env:TEMP` is allowed)                     | `ask`                                           |
-| writing to `.ssh`, `.gnupg`, `.aws/credentials`, `.git-credentials`           | `deny`                                          |
-| `Format-Volume`, `Clear-Disk`, `Initialize-Disk`, `diskpart`                  | `deny`                                          |
-
-Anything the classifier does not know stays at `ask` (fail closed).
-Since 25.10.2026 a local decider precedes that `ask` (level 1).
-
 ## Two implementations: OpenCode and Codex
 
 The same protection exists twice, with separate code: the OpenCode plugin in
@@ -326,7 +230,7 @@ Details, the shared test cases and the differing deletion roots are in
 ## Checking it yourself
 
 ```powershell
-node test/test.mjs                  # 1063 unit tests, classifier and reviewer
+node test/test.mjs                  # 1080 unit tests, classifier and reviewer
 node test/test-wiring.mjs           # fake git: deny prevents execution
 node test/test-index.mjs            # plugin wiring, fake OpenCode
 node test/bench-mcp.mjs             # 40 fixed MCP cases, 25 of them denials
@@ -356,11 +260,12 @@ are private on POSIX (0700/0600).
 
 ## Further reading
 
-| File                                     | Content                                                           |
-| ---------------------------------------- | ----------------------------------------------------------------- |
-| `METHODOLOGY.md`                         | rule set in detail, decision model, MCP verdict, measurement      |
-| `METHODOLOGY_de.md`                      | the same in German                                                |
-| `PLANUNG.md`                             | state, measurement series, dated decisions (German)               |
-| `CHANGELOG.md`                           | file-by-file changes (German)                                     |
-| `COMPACTIONS.md`                         | why something was decided the way it was (German)                 |
-| `docs/adr/0002-reviewer-und-sandbox.md`  | reviewer and sandbox compared (German)                            |
+| File                                      | Content                                                      |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `METHODOLOGY.md`                          | rule set in detail, decision model, MCP verdict, measurement |
+| `METHODOLOGY_de.md`                       | the same in German                                           |
+| `PLANUNG.md`                              | state, measurement series, dated decisions (German)          |
+| `CHANGELOG.md`                            | file-by-file changes (German)                                |
+| `COMPACTIONS.md`                          | why something was decided the way it was (German)            |
+| `docs/adr/0002-reviewer-und-sandbox.md`   | reviewer and sandbox compared (German)                       |
+| `docs/opencode.permissions.example.jsonc` | excerpt of the static rules that interact with the guard     |

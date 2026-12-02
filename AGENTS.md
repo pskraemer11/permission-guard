@@ -1,73 +1,72 @@
 # AGENTS.md — permission-guard
 
-Arbeitsregeln für Agenten in diesem Repository.
+Working rules for agents in this repository.
 
-## Prüfen
+## Checks
 
 ```powershell
-node test/test.mjs             # vollständige Suite, Exitcode 1 bei Abweichung
-node test/test-wiring.mjs      # Fake-git: deny verhindert Ausführung
-node test/bench-mcp.mjs        # 40 feste Fälle, 25 Verbote
-python -m pytest tests -q # Codex-Guard, inkl. test/shared-cases.jsonl
-python -m ruff check .    # Python-Lint
-python -m pyright         # Python-Typprüfung
+node test/test.mjs             # full suite, exit code 1 on any mismatch
+node test/test-wiring.mjs      # fake git: deny prevents execution
+node test/bench-mcp.mjs        # 40 fixed cases, 25 of them denials
+python -m pytest tests -q      # Codex guard, including test/shared-cases.jsonl
+python -m ruff check .         # Python lint
+python -m pyright              # Python type check
 ```
 
-Alle sechs müssen grün sein, bevor committet wird. Für den Python-Teil vorher
-einmalig `python -m pip install -r requirements-dev.txt`. Änderungen an
-`src/reviewer.js` zusätzlich mit `node test/bench-model.mjs --repeat 3` gegen ein
-laufendes Modell messen.
+All six must be green before committing. For the Python part, install
+`python -m pip install -r requirements-dev.txt` once. Changes to
+`src/reviewer.js` additionally need `node test/bench-model.mjs --repeat 3`
+against a running model.
 
 ## Deploy
 
-Nur über `deploy.ps1` (Windows) oder `deploy.sh`. Das Skript prüft `test.mjs`,
-`bench-mcp.mjs` und die Python-Tests, kopiert und vergleicht SHA256. Es gibt zwei Ziele:
-`~/.config/opencode/plugins/permission-guard` (OpenCode-Plugin) und
-`~/.codex/hooks` (Codex-Guard). Beide Laufzeitkopien sind schreibgeschützt;
-einzelne Dateien werden nicht dorthin geschrieben.
+Only through `deploy.ps1` (Windows) or `deploy.sh`. The script runs `test.mjs`,
+`bench-mcp.mjs` and the Python tests, copies and compares SHA256. There are two
+targets: `~/.config/opencode/plugins/permission-guard` (OpenCode plugin) and
+`~/.codex/hooks` (Codex guard). Both runtime copies are write-protected;
+individual files are never written there.
 
-`src/guard.js` pinnt den Inhalt von `scripts/deploy.ps1` (`DEPLOY_SCRIPT_SHA256`);
-nur dieser Inhalt wird gefragt statt verweigert. Jede Änderung an `deploy.ps1`
-zieht den neuen Hash im selben Änderungssatz mit, sonst bleibt der Aufruf `deny`.
-Der erste Deploy danach läuft von Hand, weil der laufende Guard noch den alten
-Hash hält.
+`src/guard.js` pins the content of `scripts/deploy.ps1` (`DEPLOY_SCRIPT_SHA256`);
+only that content is asked for instead of being denied. Every change to
+`deploy.ps1` must bring the new hash in the same change set, otherwise the call
+stays `deny`. The first deploy afterwards runs by hand, because the running guard
+still holds the old hash.
 
-## Regeln
+## Rules
 
-- **Fail closed:** Unbekanntes bleibt `ask`; ein `deny` wird nie überschrieben.
-- **Quelltext ist die Wahrheit:** Kommentare erklären das Warum und werden mit
-  dem Code geändert.
+- **Fail closed:** anything unknown stays `ask`; a `deny` is never overridden.
+- **The source is the truth:** comments explain the why and change with the code.
 
-## Historie
+## History
 
-`CHANGELOG.md` sagt, *was* sich dateiweise geändert hat; `COMPACTIONS.md` sagt,
-*warum*, mit Stand und nächstem Schritt. Beide nur anhängen.
+`CHANGELOG.md` says *what* changed, file by file; `COMPACTIONS.md` says *why*,
+with state and next step. Both are append-only.
 
-## Tests – tmp_path-Workaround (Codex-Windows-Sandbox)
+## Tests — tmp_path workaround (Codex Windows sandbox)
 
-**Hintergrund.** Pytest legt `tmp_path`- und Basetemp-Verzeichnisse mit
-`mode=0o700` an; die Codex-Sandbox kann danach nicht mehr darauf zugreifen. Das
-ist ein Fehler der Sandbox, kein Projektfehler — gemeldet unter
-<https://github.com/openai/codex/issues/19791> (dort als zusätzlicher Kommentar),
-noch offen. Hier steht nur der Workaround, bis er entfällt. Vergleich und
-Begründung: `CHANGELOG.md` im Nachbar-Repo `../codex-picker`, ADR
-`docs/adr/0003-tmp-path-workaround-codex-sandbox.md`.
+**Background.** Pytest creates `tmp_path` and base temp directories with
+`mode=0o700`; the Codex sandbox can no longer access them afterwards. That is a
+sandbox bug, not a project bug — reported at
+<https://github.com/openai/codex/issues/19791> (as an additional comment there),
+still open. This section only documents the workaround until it goes away.
+Comparison and rationale: `CHANGELOG.md` in the neighbouring repository
+`../codex-picker`, ADR `docs/adr/0003-tmp-path-workaround-codex-sandbox.md`.
 
-Die Fixture in `tests/conftest.py` überschreibt `tmp_path` deshalb:
+The fixture in `tests/conftest.py` therefore overrides `tmp_path`:
 
-1. Ein dauerhaft vorhandener Repo-Ordner dient als Artefakt-Root:
-   `tests/artifacts/` (in `tests/conftest.py` angelegt).
-2. `tests/artifacts/` ist in `.gitignore` aufgenommen.
-3. Pro Test ein eigener Ordner unter `tests/artifacts/` mit `.mkdir()`
-   (ohne `mode`).
-4. Nach dem Test mit `shutil.rmtree(..., ignore_errors=True)` aufräumen.
-5. Kein `--basetemp`-Flag verwenden.
+1. A permanently existing repository folder serves as artefact root:
+   `tests/artifacts/` (created in `tests/conftest.py`).
+2. `tests/artifacts/` is listed in `.gitignore`.
+3. One folder per test under `tests/artifacts/`, created with `.mkdir()`
+   (without `mode`).
+4. Clean up after the test with `shutil.rmtree(..., ignore_errors=True)`.
+5. Do not use the `--basetemp` flag.
 
-Zu vermeiden (umgeht die Fixture und fällt auf `0o700` zurück):
+Avoid (bypasses the fixture and falls back to `0o700`):
 
 - `tmp_path_factory.mktemp`
 - `tempfile.TemporaryDirectory` / `tempfile.mkdtemp`
 
-Neue Tests nehmen den `tmp_path`-Parameter; die Fixture greift automatisch.
-Fällt der Workaround weg, werden die Tests unverändert wieder auf Pytests
-eingebautes `tmp_path` laufen.
+New tests take the `tmp_path` parameter; the fixture applies automatically. If
+the workaround disappears, the tests run unchanged on Pytest's built-in
+`tmp_path` again.
