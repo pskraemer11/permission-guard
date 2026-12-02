@@ -1,0 +1,42 @@
+// Example excerpt, not the live configuration.
+//
+// It shows the part of ~/.config/opencode/opencode.jsonc that interacts with
+// permission-guard: which calls run silently, which one asks, which one is
+// blocked before the guard is even consulted.
+//
+// Rules that matter for the guard:
+//   - The last matching rule wins.
+//   - `policies` can only allow or deny, never ask; prompts belong here.
+//   - An `allow` here produces no guard log line, because the hook is only
+//     asked when the static result is `ask`. If you want to see decisions,
+//     keep `external_directory` at `ask` for the paths you care about.
+//   - In this build `external_directory` covers writes, not reads.
+//
+// Replace ~/projects with your own workspace before using this.
+{
+  "permissions": [
+    // Outside the session folder: ask, then allow only the workspace and temp.
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "~/projects/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/AppData/Local/Temp/opencode/*", "effect": "allow" },
+
+    // Secrets and private folders stay closed, even below a trusted root.
+    { "action": "external_directory", "resource": "~/.ssh/*", "effect": "deny" },
+
+    // Editing: ask by default; the guard then checks the concrete target.
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": "~/projects/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/AppData/Local/Temp/opencode/*", "effect": "allow" },
+    { "action": "edit", "resource": "~/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.codex/*", "effect": "deny" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.example", "effect": "allow" },
+
+    // Reading: free by default, secrets denied.
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "auth.json", "effect": "deny" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    { "action": "read", "resource": "*.key", "effect": "deny" }
+  ]
+}

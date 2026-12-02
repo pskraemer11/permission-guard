@@ -1,0 +1,33 @@
+name: Question
+description: Ask about one decision, rule or design choice of the guard.
+title: "[question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        General conversation belongs in Discussions. Use this form when a concrete
+        decision needs an answer that should stay searchable.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: The command or MCP call, the decision it got, and what you already tried.
+      render: shell
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before posting
+      options:
+        - label: I read the README, METHODOLOGY and existing discussions.
+          required: true
+        - label: I removed secrets, tokens and personal paths.
+          required: true

@@ -1135,6 +1135,102 @@ Two limitations so the number is not over-interpreted:
 After every change, run `node test/test.mjs` and adjust the expectation in the test —
 the test is the specification.
 
+## Static layer: the `permissions`
+
+The first layer lives outside this repository, in
+`~/.config/opencode/opencode.jsonc`. It decides before the guard is asked:
+`allow` runs without the hook ever seeing it, `deny` blocks reliably, and only
+`ask` reaches `permission.evaluate`. The last matching rule wins. `policies` can
+only deny (`allow`/`deny`), so prompts belong in `permissions`.
+
+An excerpt showing which rules interact with the guard is in
+`docs/opencode.permissions.example.jsonc`: trusted project and temp folders
+allowed, secret and configuration paths blocked, everything else `ask`. The
+excerpt is a template, not the live configuration of this machine.
+
+**Where the Codex side is anchored.** Codex has no prefix list. Its boundary is
+made of three parts under `~/.codex/`: `config.toml` with `approval_policy` and
+`sandbox_mode` (plus `[sandbox_workspace_write]`), `rules/*.rules` as command
+policy, and the PreToolUse hook `hooks/codex_guard.py`. The hook can only deny or
+let through; the sandbox covers the rest. What `permissions` does here is done
+there by sandbox boundaries, approval policy and hook together.
+
+## What is allowed (short form)
+
+**Read-only:** A script is allowed when **every** statement can be classified as
+reading — for example `Get-*`, `Test-Path`, `Select-Object`, `Select-String`,
+`ConvertFrom-Json`, `git status|diff|log|show`, `rg`, `grep`, `cat`, `cd`,
+assignments, `[System.IO.File]::ReadAllText`, `npm view`, and help or version
+calls with exactly one help word. Control blocks (`if`, `foreach`, `try`) count
+only when their body reads as well.
+
+**Script blocks are code of their own.** A block behind `ForEach-Object`,
+`Where-Object`, `Select-Object` and relatives is judged as its own script; `ask`
+and `deny` are passed through with their reason. Before that,
+`Get-ChildItem | ForEach-Object { Remove-Item -Recurse -Force C:\Windows\x }`
+counted as "read-only".
+
+**Script files are code of their own.** For `pwsh -File`/`-Fi` the guard reads
+the `.ps1`/`.psm1` file (up to 256 KiB, valid UTF-8, no NUL bytes) and judges
+its content with the same rules as a visible command. Relative paths resolve
+against the working folder of the call, never against the script's folder;
+`$PSScriptRoot` stays unresolvable, and `-WorkingDirectory` stays `ask`. Nested
+script calls are followed up to three levels; a cycle or a deeper chain stays
+`ask`. `.cmd`, `.bat`, `.sh` and `.py` have a different syntax and stay `ask`.
+
+**Writing inside the project:** allowed when every target is resolvable and lies
+inside a trusted folder — `Set-Content`, `Add-Content`, `Out-File`, `New-Item`,
+`Copy-Item`, `Move-Item`, `Rename-Item`, redirection into a file,
+`[System.IO.File]::WriteAllText`, `git add` and `git commit` (without `--amend`).
+
+**File tools follow the same protection paths.** When the static rule for `edit`,
+`write` or `patch` yields `ask`, `scopeEdit()` checks all target paths; existing
+path parts are resolved physically so that junctions and symlinks cannot hide
+their target.
+
+**Deleting is not writing** (user decision 29.10.2026): `Remove-Item`, `rm`,
+`del` and relatives lead to a prompt as soon as `-Recurse` or `-Force` is set, a
+target contains a wildcard, or it carries no known file extension. The project
+folder's own `.git` stays hard-blocked.
+
+The complete lists, all exceptions and their reasoning are above under "Rule set in detail".
+
+## What is not allowed (table)
+
+| Case                                                                          | Decision                                        |
+| ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| writing outside the project folder                                            | `deny` (decision 25.10.2026)                    |
+| write target not determinable (`$var`, foreign environment variable)          | `deny` (decision 10.11.2026)                    |
+| write target with a wildcard                                                  | `ask`                                           |
+| `Remove-Item` without a target (`Get-ChildItem \| Remove-Item`)               | `deny` (decision 10.11.2026)                    |
+| writing into `<project>\.git`, `~/.config/opencode`, `~/.claude`, `~/.codex`  | `deny` (decision 25.10.2026)                    |
+| writing into `<project>\.githooks`, `<project>\.github`, `opencode.jsonc`     | `ask` (decision 18.11.2026)                     |
+| recursive deletion on the working folder itself                               | `deny` (decision 25.10.2026)                    |
+| `git push`                                                                    | `ask` (static and guard)                        |
+| `git branch -D`, `git checkout .`, `git restore .`                            | `deny` (guard; `branch -D` additionally static) |
+| `git reset --hard`, `git clean`                                               | `deny` (static rule and guard)                  |
+| `git branch -d`                                                               | `ask`; on Windows also `deny`                   |
+| ↳                                                                             | (case-insensitive `-D` rule)                    |
+| `git commit --amend`                                                          | `ask`                                           |
+| `git commit --no-verify`, `git commit -n`                                     | `deny` (decision 15.11.2026)                    |
+| `npm install`, `pip install`, `winget`, `npx`, `Start-Process`                | `ask`                                           |
+| `Invoke-WebRequest`/`-RestMethod` with a save, send or credential plan        | `ask` (details in the methodology)              |
+| `git config <key> <value>`                                                    | `ask`                                           |
+| registry, task scheduler, `Set-ExecutionPolicy`, `Set-Acl`                    | `ask`                                           |
+| `python` outside the allowance, `node` outside the self scripts,              | `ask`                                           |
+| `pwsh -File` on `.cmd`, `.bat`, `.sh`, `.py`, or with an unreadable script    | `ask`                                           |
+| `pwsh -File` with a cycle, deeper than three scripts, or over 256 KiB         | `ask`                                           |
+| `& <command>`, dot-sourcing (target in variables)                             | `deny` (decision 3)                             |
+| `Invoke-Expression`, `iex`, `-EncodedCommand`, `powershell -e`                | `deny` (decision 25.10.2026)                    |
+| secret paths: `.env`, `.ssh`, `auth.json`, `*.pem`, `*.key`, `.npmrc`, `.aws` | `ask`                                           |
+| secret terms: `password`, `secret`, `token`, `api_key`                        | `ask`                                           |
+| `$env:NAME` with an unknown name (`$env:TEMP` is allowed)                     | `ask`                                           |
+| writing to `.ssh`, `.gnupg`, `.aws/credentials`, `.git-credentials`           | `deny`                                          |
+| `Format-Volume`, `Clear-Disk`, `Initialize-Disk`, `diskpart`                  | `deny`                                          |
+
+Anything the classifier does not know stays at `ask` (fail closed).
+Since 25.10.2026 a local decider precedes that `ask` (level 1).
+
 ## Two implementations: OpenCode and Codex
 
 The same protection exists twice, with separate code. A change to one
