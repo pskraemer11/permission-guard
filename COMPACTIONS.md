@@ -4161,3 +4161,56 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
 ## Relevant Files
 - `src/guard.js`: `extractTargets`, `writeValueParameter`, `WRITE_VALUE_FLAGS`.
 - `test/test.mjs`: sechs Faelle unter "Finding 5".
+
+================ Compaction 02.12.2026 / Deploy-Ausnahme ================
+## Objective
+- **Current:** `scripts/deploy.ps1` soll wahlweise der Nutzer oder der Agent
+  starten koennen. Der Agentenweg ist jetzt genau einmal freigebbar ("ask"),
+  ohne das Skript umzubauen.
+
+## Work State
+- **Completed:** `src/guard.js` kennt eine einzige Ausnahme fuer ein
+  schreibendes Skript (`pinnedDeployScript`, `DEPLOY_SCRIPT_SHA256`), neun
+  Faelle in `test/test.mjs`, README/README_de, METHODOLOGY, SECURITY und
+  AGENTS.md ergaenzt.
+- **Open:** Alle sechs Gates erneut laufen lassen; Commit und Deploy durch den
+  Nutzer. Das erste Deploy nach dieser Aenderung muss von Hand laufen.
+
+## Important Details
+- **Messung (warum kein Umbau):** `& node`/`& python` zu entfernen half
+  nicht. Eine `&`-freie Kopie blieb `deny`, jetzt aus `scopeWrites`:
+  "unpruefbar: Kontrollfluss mit Zustandsaenderung: if ($configFromRepo) { … }".
+  Die Ziele entstehen aus `$HOME` und `$PSScriptRoot`; `$PSScriptRoot` loest
+  der Guard bewusst nie auf, und `~/.config/opencode`/`~/.codex` stehen in
+  `deniedRoots`. Ein `ask` war fuer dieses Skript also nicht erreichbar.
+- **Warum das `&` bleibt:** `& (Join-Path …)` ist die einzige
+  arbeitsordner-unabhaengige Aufrufform. `.scriptserify-runtime-acl.ps1`
+  funktioniert nur, wenn der Aufrufer im Skriptordner steht — der Umbau waere
+  eine Verschlechterung gewesen.
+- **Form der Ausnahme:** Pfad `<Projekt>scriptsdeploy.ps1` (zusaetzlich
+  `<Projekt>	oolspermission-guardscriptsdeploy.ps1` fuer den Aufruf aus dem
+  aeusseren Repo), SHA256 des Dateiinhalts, hoechstens `-NoProfile`/`-NoLogo`
+  vor `-File` und `-Check`/`-SkipTests` danach. Ergebnis immer `ask`, nie
+  `allow`; ein deny eines anderen Teils bleibt vorrangig. `-Target`,
+  Umleitung, anderes Arbeitsverzeichnis oder geaenderter Inhalt fallen auf die
+  normale Bewertung zurueck.
+- **Nebenbefund (nicht geaendert):** `<# … #>`-Bloecke entfernt der Guard
+  nicht, nur `#`-Zeilen. Die `.EXAMPLE`-Zeilen in `deploy.ps1` gelten deshalb
+  als Befehle und lesen das Skript erneut; bei einer `&`-freien Kopie erklärte
+  das den doppelten Grund-Praefix.
+- **Grenze:** Der Pin deckt nur den Inhalt. Wer `deploy.ps1` aendert, muss den
+  Hash im selben Aenderungssatz mitziehen; der laufende Guard haelt bis zum
+  Deploy noch den alten Wert und verweigert weiter.
+
+## Next Move
+1. Sechs Gates laufen lassen (test.mjs, test-wiring, bench-mcp, pytest, ruff,
+   ruff format --check, pyright).
+2. Nutzer: committen, `deploy.ps1` von Hand ausfuehren, OpenCode neu starten.
+   Danach kann der Agent den Aufruf mit einer Rueckfrage wiederholen.
+
+## Relevant Files
+- `src/guard.js`: `pinnedDeployScript`, `DEPLOY_SCRIPT_SHA256`,
+  `classifyCommand` (pwsh-Zweig), `evaluate` (kinds "deploy").
+- `test/test.mjs`: Deploy-Faelle im win32-Skriptblock.
+- `README.md`, `README_de.md`, `METHODOLOGY.md`, `CHANGELOG.md`.
+- `scripts/deploy.ps1`: unveraendert, Hash bildet den Stand ab.

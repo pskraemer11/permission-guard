@@ -186,6 +186,23 @@ with the same rules as a visible command:
 - The path rules are the same as for visible commands: an unresolvable write
   target is `deny` (`unpruefbar:`), not `ask`.
 
+### The deploy script (user decision 02.12.2026)
+
+Deployment copies into the write-protected runtime folders, and its targets are
+built from `$HOME` and `$PSScriptRoot` — both unresolvable by design, so the
+content judgement of this script always ends in `deny`. The guard therefore
+knows exactly one exception: `<project>\scripts\deploy.ps1` — also when the
+session starts in the outer repository and the call reads
+`.\tools\permission-guard\scripts\deploy.ps1` — with content matching the
+SHA256 pinned in `src/guard.js` (`DEPLOY_SCRIPT_SHA256`). The invocation may
+carry `-NoProfile`/`-NoLogo` before `-File` and only `-Check`/`-SkipTests` after
+the path; the verdict is always `ask`, never `allow`. Any other path, an extra
+parameter such as `-Target`, a redirect, a different working folder or changed
+content falls back to the normal judgement, which is `deny` for this file.
+Changing `deploy.ps1` therefore means updating the pin in the same change; the
+first deploy afterwards runs by hand because the running guard still holds the
+old hash.
+
 ### Skill scripts and the verdict file (user decision 05.11.2026)
 
 `python <script>` remains a prompt outside the project — also for foreign

@@ -8,6 +8,23 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Hinzugefügt
 
+- **Deploy-Aufruf nur mit Rückfrage (02.12.2026):** `deploy.ps1` kopiert in die
+  schreibgeschützten Laufzeitordner; seine Ziele entstehen aus `$HOME` und
+  `$PSScriptRoot`, die der Guard bewusst nicht auflöst. Die Inhaltsbewertung
+  endete deshalb immer bei `deny` — auch ein vom Nutzer freigegebener Aufruf war
+  über den Agenten unmöglich. `src/guard.js` kennt jetzt genau eine Ausnahme
+  (`pinnedDeployScript`, `DEPLOY_SCRIPT_SHA256`): Pfad
+  `<Projekt>\scripts\deploy.ps1` (auch über `tools\permission-guard\scripts\…`
+  im äußeren Repo), ein zum gepinnten SHA256 passender Dateiinhalt und höchstens
+  `-NoProfile`/`-NoLogo` vor `-File` sowie `-Check`/`-SkipTests` danach. Das
+  Urteil ist immer `ask`, nie `allow`; andere Pfade, `-Target`, Umleitungen, ein
+  anderes Arbeitsverzeichnis oder geänderter Inhalt fallen auf die normale
+  Bewertung zurück, die für diese Datei `deny` lautet. `test/test.mjs` um neun
+  Fälle ergänzt (1080/1080), `README.md`/`README_de.md`, `METHODOLOGY.md`,
+  `SECURITY.md` und `AGENTS.md` beschreiben die Ausnahme. Ein Deploy nach einer
+  Änderung an `deploy.ps1` läuft von Hand, solange der laufende Guard noch den
+  alten Hash hält.
+
 - **`opencode.json` versioniert (27.11.2026):** Die Datei war lokal vorhanden,
   aber nie aufgenommen. Sie lädt `SECURITY.md`, die globale
   `~/.agents/references/harness-threat-model.md` und die harness-spezifische
