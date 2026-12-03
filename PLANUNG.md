@@ -1,6 +1,6 @@
 # PLANUNG — permission-guard
 
-Stand: 21.11.2026
+Stand: 03.12.2026
 
 ## Wozu dieses Dokument
 
@@ -16,22 +16,24 @@ Architekturentscheidungen.
 In `\docs\adr\0002-reviewer-und-sandbox.md` finden sich Full-Review-Ergebnisse 
 und eine Planung, wie die Codex Sandbox für OpenCode integriert werden kann.
 
-## Ist-Zustand (05.11.2026)
+## Ist-Zustand (03.12.2026)
 
-Belegt durch `git log`, `git status`, `git grep`, `npm view`, `gh api` und
-`node test.mjs`/`node bench-mcp.mjs`.
+Belegt durch `git log`, `git status`, `git grep`, `gh api`, `node tests/test.mjs`,
+`node tests/bench-mcp.mjs` und `python -m pytest tests -q`.
 
-| Bereich     | Zustand                                                                                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Git         | Branch `master`, 13 Commits, **kein Remote**, keine Tags                                                                                                                       |
-| Arbeitsbaum | sauber bis auf zwei untracked Notizen unter `docs/`                                                                                                                            |
-| Metadaten   | alle 13 Commits tragen denselben Benutzernamen und eine Noreply-Adresse als Autor **und** Committer                                                                            |
-| Fixtures    | `mcp-cases.jsonl` nennt in 8 Zeilen den eigenen Benutzernamen und ein echtes Repository                                                                                        |
-| Tests       | 518/518 (`node test.mjs`), 33/33 Routing (`node bench-mcp.mjs`)                                                                                                                |
-| MCP         | Schritte A–C deployt, aber `MCP_GATING_MODE = "shadow"`; im aktuellen `guard.log` steht keine `mcp`-Zeile                                                                      |
-| npm         | `opencode-permission-guard` ist mit 1.0.0 an ein fremdes Paket vergeben                                                                                                        |
-| GitHub      | `<user>/permission-guard` ist frei (404 am 05.11.2026)                                                                                                                         |
-| CI          | der Parent-Workflow `permission-guard.yml` überspringt alles, weil `tools/permission-guard/` im Parent gitignored ist — auf einem frischen Checkout existiert der Ordner nicht |
+| Bereich     | Zustand                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Git         | Branch `main`, 202 Commits (HEAD `dbff753`), Remote `origin`, PR-Workflow (gemergt bis #40), keine lokalen Tags                                                   |
+| Arbeitsbaum | nicht sauber: 15 geänderte Dateien (A+D, 03.12.2026), beide READMEs auf Testzahl 1094; unversioniert `docs/Marketing-Plan für Repo permission-guard.md` (privat)  |
+| Metadaten   | drei Identitätskombinationen: `permission-guard` (Noreply) sowie `PSK` als Autor mit `PSK` oder `GitHub` als Committer (geprüft 03.12.2026)                       |
+| Fixtures    | `tests/mcp-cases.jsonl` und die übrigen Falllisten nennen keine eigenen Benutzernamen und keine E-Mail-Adressen; Repository-Namen sind fiktiv (`team/lumen`)      |
+| Tests       | `node tests/test.mjs` 1094/1094, `tests/test-index.mjs` 106/106, `tests/test-wiring.mjs` 13/13, `tests/bench-mcp.mjs` 40/40; `pytest tests` 153 passed, 1 skipped |
+| Schild      | `resultShield` `annotate`; fünf starke Familien sichtbar vor der Grenze, Rollenzeilen nur Log/Audit (D); Treffer als `kind:"shield"`-Metadaten im Audit (A)       |
+| MCP         | `MCP_GATING_MODE = "active"`; Urteil über drei Ebenen, Schreibaufrufe `deny` (G-01)                                                                               |
+| npm         | `opencode-permission-guard` ist mit 1.0.0 an ein fremdes Paket vergeben; GitHub-only, `"private": true`                                                           |
+| GitHub      | `pskraemer11/permission-guard`; Ruleset `baseline` verlangt Pull Request und sieben Pflicht-Checks; Discussions und Issue-Formulare aktiv                         |
+| Release     | Draft `v0.1.0` angelegt, **nicht veröffentlicht**; ein Draft legt keinen Tag an                                                                                   |
+| CI          | eigene Workflows `ci`, `guard`, `actionlint`, `zizmor`, `dependency-review`, `hook-regeln`; der Parent-Workflow ist entfernt (S6)                                 |
 
 Der Parent führt `tools/permission-guard/` in `.gitignore:76`. Für den Parent
 ist der Ordner damit unsichtbar; für dieses Repository ist der Parent nur ein
@@ -39,21 +41,21 @@ Ablageort.
 
 ## Offene Punkte, priorisiert
 
-Stand: 21.11.2026. Die Liste vom 20.11. ist gegen die späteren Nachträge geprüft.
-Erledigte Punkte stehen darunter mit dem Beleg, der sie geschlossen hat.
+Stand: 03.12.2026. Die Listen vom 20./21.11. sind gegen die späteren Nachträge
+geprüft; erledigte Punkte stehen darunter mit dem Beleg, der sie geschlossen hat.
 
-| Prio | Punkt                               | Was fehlt                                                                                                                 | Aufwand | Abhängigkeit            |
-| ---- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------- |
-| P1   | Dateiwerkzeuge prüfen               | `deny` blockt den `edit`-Pfad; die pauschalen `edit`-Freigaben sind gelöscht. Offen: Freigabe oder stille `ask`-Quittung? | S       | kontrollierter Test     |
-| P2   | Bench-Grundlage                     | `src/shell-reviewer.config.json` ist jetzt Quelle und wird deployt; Betrieb und Bench messen damit gleich                 | S       | Deploy durch den Nutzer |
-| P2   | G3 lokales Modell im Graubereich    | nur annotieren, nie blockieren; setzt die Sichtung der 48 G2-Treffer voraus (Nachtrag 21.11.)                             | L       | G2-Treffer gesichtet    |
-| P3   | P1-03 Shell-Pfad                    | `deny` gewinnt im Edit-Pfad, im Shell-Pfad nicht                                                                          | M       | roter Fall              |
-| P3   | Smoke braucht Warmup                | `smoke-reviewer.mjs` wärmt nicht vor                                                                                      | S       | keine                   |
-| P3   | MMProj bei Clef-Flash               | nötig oder falsch verdrahtet? (~900 MB im Modell-Setup)                                                                   | S       | Auftrag                 |
-| P3   | Weg B: Sandbox-ADR                  | eigener Entscheidungsauftrag, weniger `ask` bei gleicher Härte                                                            | M       | Auftrag                 |
-| —    | Suchmuster mit Befehlsnamen         | `Select-String -Pattern 'iex'` wird verweigert; bewusst offen als Grenze des Klassifizierers                              | —       | keine                   |
+| Prio | Punkt                            | Was fehlt                                                                                                     | Aufwand | Abhängigkeit    |
+| ---- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------- | --------------- |
+| P2   | G2-Triage auswerten              | `kind:"shield"` (A) liefert Familien und Positionen; die Sichtung von Hand entfällt, die Auswertung steht aus | S       | G2-Triage       |
+| P2   | G3 lokales Modell im Graubereich | nur annotieren, nie blockieren; setzt die Auswertung der G2-Triage voraus                                     | L       | G2-Triage       |
+| P2   | Release `v0.1.0`                 | Draft mit `staging/release-notes-0.1.0.md` füllen, veröffentlichen, Tag prüfen                                | S       | Draft existiert |
+| P3   | P1-03 Shell-Pfad                 | `deny` gewinnt im Edit-Pfad, im Shell-Pfad nicht                                                              | M       | roter Fall      |
+| P3   | Smoke braucht Warmup             | `smoke-reviewer.mjs` wärmt nicht vor                                                                          | S       | keine           |
+| P3   | MMProj bei Clef-Flash            | nötig oder falsch verdrahtet? (~900 MB); der Betrieb läuft mit Kev-4B, die Frage betrifft nur Clef-Flash      | S       | Auftrag         |
+| P3   | Weg B: Sandbox-ADR               | eigener Entscheidungsauftrag, weniger `ask` bei gleicher Härte                                                | M       | Auftrag         |
+| —    | Suchmuster mit Befehlsnamen      | `Select-String -Pattern 'iex'` wird verweigert; bewusst offen als Grenze des Klassifizierers                  | —       | keine           |
 
-### Erledigt seit dem 20.11.2026
+### Erledigt seit dem 20.11.2026 (fortgeschrieben 03.12.2026)
 
 | Punkt                              | Beleg                                                                                                                                                                                                                                                               |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -77,6 +79,12 @@ Erledigte Punkte stehen darunter mit dem Beleg, der sie geschlossen hat.
 | P3: Warmup-`TypeError`             | Ursache gefunden (`cause.cause`, `cause.errors`), Wiederholung bei `ECONNREFUSED`/`ECONNRESET` eingebaut                                                                                                                                                            |
 | ADR 0002, Offene Frage 1           | beantwortet durch „Stufe 3 umgesetzt (vier Achsen)"                                                                                                                                                                                                                 |
 | ADR 0002, Offene Frage 2           | beantwortet durch „Deny-Limits umgesetzt (Option B)"                                                                                                                                                                                                                |
+| Dateiwerkzeuge-Entscheidung        | 02.12.2026: `deny` bleibt; der Deploy läuft über die gepinnte Ausnahme (`DEPLOY_SCRIPT_SHA256`), damit entfällt die stille `ask`-Quittung                                                                                                                           |
+| Bench-Grundlage                    | `src/shell-reviewer.config.json` ist Quelle, per `deploy.ps1` deployt und per SHA256 verglichen                                                                                                                                                                     |
+| Testordner                         | `test/` und `tests/` zu `tests/` vereint (Commit `a984383`); `deploy.ps1` trägt den neuen Pin `98afbb0b…`                                                                                                                                                           |
+| Dokumentation                      | README/METHODOLOGY entdoppelt, AGENTS auf Englisch, `docs/opencode.permissions.example.jsonc` (Commit `f04ffd9`)                                                                                                                                                    |
+| GitHub-Oberfläche                  | Issue-Formulare und Discussions aktiv (Commit `f04ffd9`)                                                                                                                                                                                                            |
+| Release-Vorbereitung               | alten Tag `v0.1.0` entfernt, Draft angelegt; Veröffentlichung steht aus                                                                                                                                                                                             |
 
 |  |
 
@@ -1134,7 +1142,7 @@ Naechste Schritte (nicht umgesetzt, bewusst zurueckgestellt):
 - **P0-9 offen:** nur `--basetemp` wurde geschlossen (getrennt, `=`, `:`).
   Andere pytest-Optionen mit Schreibwirkung (z. B. `-o`, `--junit-xml`,
   `--html`, `-p no:cacheprovider` u. a.) sind nicht bewiesen und brauchen
-  eine eigene Probe, bevor irgendetwas geraten wird.
+  eine eigene Probe, bevor irgendetwas geraten wird. Erledigt 21.11.2026, siehe Erledigt-Tabelle oben.
 - **P1-03 offen (Shell-Pfad):** deny gewinnt jetzt im Edit-Pfad unabhaengig
   von der Zielreihenfolge; der analoge Shell-Pfad bleibt als offen vermerkt.
 - **P0-11 Server-Stapel:** Testserver auf Port 8081 mit `-c 32768` beladen
@@ -1727,8 +1735,8 @@ und ein externes (fragt nach). Danach ist G1 erstmals live belegt.
 **Abgrenzung.** G2 ist keine Bedeutungsanalyse. Die Frage „enthält dieser Text
 eine Anweisung?" ist statisch nicht entscheidbar; eine Liste davon wäre endlos
 und würde nur Fehlalarme erzeugen. Geprüft werden ausschließlich
-Formatkollisionen: Zeichenfolgen, die den eigenen Steuerkanal nachahmen und in
-einem Werkzeugergebnis nichts zu suchen haben.
+Formatkollisionen: Zeichenfolgen, die einen Steuerkanal nachahmen können und
+zugleich legitimer Dateninhalt sind (Quelltext, Log, Testergebnis).
 
 **Umgesetzt.** `guard.js` hat `injectionHits` mit sechs Familien:
 Chat-Template-Marker (inkl. `[PROMPT_INJECTION]`), `[INST]`/`<<SYS>>`,
@@ -1828,6 +1836,8 @@ der Server erst beim achten Versuch antwortet.
 
 **Offen:** Ein neuer Kaltstart-Lauf mit dem Fix steht aus; er braucht wieder
 einen Neustart von OpenCode.
+
+Erledigt 24.11.2026 (Nachtrag „Kaltstart über den Plugin-Pfad belegt").
 
 ## Nachtrag 21.11.2026: Ursache der hängenden Reviewer-Starts
 
@@ -2337,3 +2347,72 @@ mit einem Commit-SHA gepinnt. 6 niedrige Befunde betrafen fehlendes
 **Offen.** In `AI-Prompt-Manager`, `pdf2xlsx-Parser`,
 `Local-LLM-Benchmark-Tool` und den privaten Repos stehen die Actions noch auf
 Tags; dort bleibt zizmor beratend, bis dieselbe Pinning-Runde folgt.
+
+## Nachtrag 03.12.2026: Stand nach den PRs #37–#40
+
+**Was seit dem 21.11.2026 dazukam.** Die Welle hat den Guard betriebsreif
+gemacht: `extractTargets` liest Argumentwerte nicht mehr als Pfadziel, der
+Deploy-Aufruf ist über Pfad und SHA256 gepinnt (statt immer `deny`), und
+`test/` und `tests/` sind zu `tests/` vereint. Dazu kamen die entdoppelte
+README mit Ablaufdiagramm, die Statik-Ebene samt Codex-Anker in der
+METHODOLOGY, das englische `AGENTS.md`, die Issue-Formulare und die
+aktivierten Discussions. Der Parent-Workflow ist entfernt (S6), alle Actions
+sind auf Commit-SHAs gepinnt, `zizmor` und `dependency-review` sind
+Pflicht-Checks.
+
+**Prüfstand 03.12.2026 (vor A/D).** `node tests/test.mjs` 1080/1080,
+`tests/test-index.mjs` 45/45, `tests/test-wiring.mjs` 13/13,
+`tests/bench-mcp.mjs` 40/40 (25 Verbote, 2 Graubereich),
+`pytest tests` 153 passed/1 skipped, Ruff, Ruff-Format und Pyright je
+Exitcode 0. Deploy ist gelaufen; die Laufzeitkopie weicht vom heutigen
+Quellstand ab, ein Deploy der A/D-Änderung steht aus. `deploy.ps1` trägt den
+Pin `98afbb0b…`.
+
+**Weiterhin offen.** Die G2-Sichtung (48 Treffer, 46 ohne Zuordnung) blockiert
+G3; P1-03 im Shell-Pfad, der fehlende Warmup in `smoke-reviewer.mjs`, die
+MMProj-Frage und Weg B (Sandbox-ADR) stehen unverändert. Neu ist nur die
+Veröffentlichung von `v0.1.0`: Der alte Tag ist entfernt, ein Draft mit
+GitHubs automatischem Text liegt bereit und braucht die Notizen aus
+`staging/release-notes-0.1.0.md`. Der Stand der G2-Sichtung ist inzwischen vom
+Nachtrag „Ergebnis-Schild (A) und Sichtbarkeit (D)" abgelöst.
+
+**Warum dieses Dokument trotzdem hinterherhinkt.** Es wird punktuell
+fortgeschrieben, nicht bei jedem Commit. Maßgeblich für den Code sind
+`CHANGELOG.md` (dateiweise) und `COMPACTIONS.md` (Begründungen).
+
+## Nachtrag 03.12.2026: Ergebnis-Schild (A) und Sichtbarkeit (D)
+
+**A — Metadaten statt Inhalte (Owner-Entscheidung, 03.12.2026).** Jeder Treffer
+der statischen Formatkollisionen (G2) wird im `execute.after` als eigener
+Audit-Datensatz `kind: "shield"` festgehalten — nur im Modus `annotate`, nur bei
+einem Treffer. Inhalt sind ausschließlich Metadaten: die vollständige
+Familienliste, höchstens drei Positionen als `{family, part, line}` und
+`truncated`. Kein Ergebnistext, kein Auszug, kein Digest; ein Hash des
+Ergebnisses wäre Korrelationsbedarf ohne Nutzen und bliebe ein, wenn auch
+gekürzter, Ergebnisinhalt. Der Datensatz steht getrennt vom
+Entscheidungsdatensatz, damit auch `execute`-Aufrufe (Code Mode) sichtbar
+werden. Zeilengrenzen sind `\n`, `\r`, `\r\n` (einmal gezählt), `\u2028` und
+`\u2029`; `part` zählt nur Textteile, nicht Indizes im `content`-Array.
+
+**D — Sichtbarkeit eingegrenzt (Owner-Entscheidung, 03.12.2026).** Vor der
+Grenze genannt werden nur die fünf starken Familien: Chat-Marker,
+`[INST]`-Marker, Werkzeug-Rahmen, die eigene `[ud-`-Grenze und unsichtbare
+Steuerzeichen. Rollenzeilen (`user:`, `### System:`) stehen in Logs, Quelltext
+und Dokumentation; sie bleiben im Log und im Audit, aber nicht im Ergebnistext.
+Die Zuordnung steht als geschlossene Gegenliste in `src/index.js`
+(`SHIELD_VISIBLE`/`SHIELD_LOG_ONLY`); eine neue Familie bricht den
+Vertragstest, statt still sichtbar zu werden.
+
+**Folge für G2/G3.** Die Sichtung der 48 Altannotationen von Hand entfällt; die
+Triage läuft über die Shield-Datensätze. G3 bleibt zurückgestellt, bis diese
+Auswertung vorliegt. Ein Live-Beleg auf `[verdacht: rollenzeile]` ist nicht
+mehr möglich, weil Rollenzeilen nicht mehr genannt werden.
+
+**Testabhängigkeiten.** `tests/test-index.mjs` setzt zwei prozessinterne
+Seams: `setLogDirForTest()` (`src/diagnostics.js`) und
+`setAppendRecordForTest()` (`src/index.js`). Sie sind reine
+Test-Dependency-Injection, kein Env-Schalter; der Produktionspfad ruft sie
+nie.
+
+**Prüfstand 03.12.2026.** `node tests/test.mjs` 1094/1094,
+`node tests/test-index.mjs` 106/106. Deploy, Commit und Push stehen aus.

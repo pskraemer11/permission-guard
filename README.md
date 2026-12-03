@@ -230,7 +230,7 @@ Details, the shared test cases and the differing deletion roots are in
 ## Checking it yourself
 
 ```powershell
-node tests/test.mjs                  # 1080 unit tests, classifier and reviewer
+node tests/test.mjs                  # 1094 unit tests, classifier and reviewer
 node tests/test-wiring.mjs           # fake git: deny prevents execution
 node tests/test-index.mjs            # plugin wiring, fake OpenCode
 node tests/bench-mcp.mjs             # 40 fixed MCP cases, 25 of them denials

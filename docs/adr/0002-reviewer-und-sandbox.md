@@ -748,16 +748,20 @@ jedem Euphemismus. Eine Musterliste dafür wäre endlos und würde nur Fehlalarm
 erzeugen.
 
 *Entscheidung.* G2 prüft deshalb ausschließlich **Formatkollisionen**:
-Zeichenfolgen, die den eigenen Steuerkanal nachahmen und in einem
-Werkzeugergebnis nichts zu suchen haben — Chat-Template-Marker (inkl.
-`[PROMPT_INJECTION]`), `[INST]`/`<<SYS>>`, Rollenzeilen am Zeilenanfang,
+Zeichenfolgen, die einen fremden Steuerkanal nachahmen können und zugleich
+legitimer Dateninhalt sind (Quelltext, Log, Testergebnis) — Chat-Template-Marker
+(inkl. `[PROMPT_INJECTION]`), `[INST]`/`<<SYS>>`, Rollenzeilen am Zeilenanfang,
 Werkzeug-Rahmen, die eigene `[ud-`-Grenze und unsichtbare Steuerzeichen. Sechs
 Familien, eine Liste in `guard.js` (`injectionHits`). U+200D (ZWJ) ist
 ausgenommen, weil er zu Emoji-Sequenzen gehört.
 
 *Wirkung.* Ein Treffer wird vor der Grenze als `[verdacht: …]` genannt. Der
 Inhalt bleibt unverändert, nichts wird blockiert. Ein Fehlalarm kostet eine
-Markierung, keinen Ablauf.
+Markierung, keinen Ablauf. *(Überholt durch den Nachtrag vom 03.12.2026: Nur
+die fünf starken Familien stehen sichtbar vor der Grenze, der Inhalt bleibt
+nicht in jedem Fall unverändert — ein vorhandener `[ud-`-Marker wird
+entschärft —, und der Satz „nichts zu suchen" ist zu stark: Ein Werkzeug kann
+solche Marker zitieren, ein Treffer ist nur ein Prüfanlass.)*
 
 *Grenze.* Überredung wird nicht erkannt; das ist beabsichtigt. Die harte Grenze
 bleibt die Berechtigungsprüfung.
@@ -814,4 +818,51 @@ fuer 32768 Token, weil --kv-unified einen gemeinsamen Puffer nutzt. Die
 Parameter -Batch/-Ubatch bleiben einzeln setzbar; -b und -ub muessen
 gleich bleiben, weil llama.cpp im Embedding-Modus 
 _batch = n_ubatch erzwingt.
+
+## Nachtrag 03.12.2026: G2-Sichtbarkeit und Triage-Metadaten
+
+*Frage.* Welche der sechs Familien gehört sichtbar vor die Grenze — und wie
+lassen sich die Treffer auswerten, ohne Ergebnisinhalte zu speichern?
+
+*Entscheidung D (Sichtbarkeit).* Sichtbar bleiben die fünf starken Familien:
+Chat-Marker, `[INST]`-Marker, Werkzeug-Rahmen, die eigene `[ud-`-Grenze und
+unsichtbare Steuerzeichen. Sie können einen fremden Steuerkanal nachahmen und
+sind zugleich legitimer Dateninhalt: Quelltext, ein Log oder ein Testergebnis
+kann sie zitieren; ein Treffer ist deshalb nur ein Prüfanlass, kein Beweis und
+keine Sicherheitsgrenze. Rollenzeilen (`user:`, `### System:`) sind ebenso
+legitim und stehen häufig in Logs, Quelltext und Dokumentation; sie werden im
+Ergebnistext nicht mehr genannt, bleiben aber im Log und im Audit. Die
+Zuordnung steht als geschlossene Gegenliste in `index.js`
+(`SHIELD_VISIBLE`/`SHIELD_LOG_ONLY`), damit eine neue Familie den Vertragstest
+bricht, statt still sichtbar zu werden.
+
+*(Überholt, korrigiert 03.12.2026: Die früheren Sätze „kommen in einem echten
+Werkzeugergebnis nicht vor" und „haben in einem Werkzeugergebnis keinen
+legitimen Platz" sind zu stark. Ein Werkzeugergebnis kann starke Marker
+zitieren — Quelltext, Logs und Testergebnisse enthalten sie; ein Treffer ist
+ein Prüfanlass, kein Beweis einer Injektion. Die Nennung bleibt ein Hinweis,
+keine Sicherheitsgrenze.)*
+
+*Entscheidung A (Triage-Metadaten).* Statt die 48 Altannotationen von Hand zu
+sichten, schreibt der Guard im `execute.after` einen eigenen Audit-Datensatz
+`kind: "shield"` — nur im Modus `annotate` und nur bei einem Treffer. Inhalt:
+vollständige Familienliste, höchstens drei Positionen als
+`{family, part, line}` und `truncated`. Kein Ergebnistext, kein Auszug, kein
+Digest; der Datensatz steht getrennt vom Entscheidungsdatensatz, damit auch
+`execute`-Aufrufe (Code Mode) sichtbar werden. `scan` schreibt nichts, `off`
+bleibt unberührt.
+
+*Wirkung.* Der Satz „der Inhalt bleibt unverändert" aus dem Nachtrag vom
+20.11.2026 gilt nur noch eingeschränkt: Ein vorhandener `[ud-`-Marker wird zu
+`[ud_` entschärft, damit ein Werkzeug die Grenze nicht vortäuschen kann. Alles
+andere bleibt unverändert, blockiert wird weiterhin nichts.
+
+*Messung.* `tests/test.mjs` 1094/1094, `tests/test-index.mjs` 106/106; die
+A/D-Fälle prüfen unter anderem, dass der Shield-Datensatz nur Metadaten
+enthält, dass Rollenzeilen ohne sichtbaren Prefix bleiben und dass
+`mcp-report` mit und ohne Shield-Datensätze gleich auswertet.
+
+*Offen.* Die Auswertung der Triage-Daten steht aus; G3 bleibt bis dahin
+zurückgestellt. Ein Live-Beleg auf `[verdacht: rollenzeile]` ist nicht mehr
+möglich, weil Rollenzeilen nicht mehr sichtbar genannt werden.
 

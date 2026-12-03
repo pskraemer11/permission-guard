@@ -235,7 +235,7 @@ stehen in `METHODOLOGY_de.md` unter „Zwei Implementierungen: OpenCode und Code
 ## Selbst prüfen
 
 ```powershell
-node tests/test.mjs                  # 1080 Unit-Tests, Klassifizierer und Reviewer
+node tests/test.mjs                  # 1094 Unit-Tests, Klassifizierer und Reviewer
 node tests/test-wiring.mjs           # Fake-git: deny verhindert Ausführung
 node tests/test-index.mjs            # Plugin-Verdrahtung, Fake-OpenCode
 node tests/bench-mcp.mjs             # 40 feste MCP-Fälle, 25 davon Verbote

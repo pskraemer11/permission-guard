@@ -4214,3 +4214,59 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
 - `test/test.mjs`: Deploy-Faelle im win32-Skriptblock.
 - `README.md`, `README_de.md`, `METHODOLOGY.md`, `CHANGELOG.md`.
 - `scripts/deploy.ps1`: unveraendert, Hash bildet den Stand ab.
+
+================ Compaction 03.12.2026 / A+D ================
+## Objective
+- **Current:** Das Doku-Paket fuer zwei Owner-Entscheidungen schliessen:
+  A = Shield-Treffer als Audit-Metadaten (Triage statt Handarbeit),
+  D = Sichtbarkeit der Formatkollisionen auf die fuenf starken Familien
+  begrenzen. Kein Deploy, kein Commit, kein Push.
+
+## Work State
+- **Completed:** Code und Tests stehen; Metadaten-Datensatz `kind: "shield"`
+  mit `families`, hoechstens drei `positions` (`{family, part, line}`) und
+  `truncated`; `SHIELD_VISIBLE`/`SHIELD_LOG_ONLY` in `src/index.js`;
+  `injectionPositions`/`INJECTION_FAMILIES` in `src/guard.js`;
+  `setLogDirForTest`/`setAppendRecordForTest` als reine Test-Seams;
+  `tests/test.mjs` 1094/1094, `tests/test-index.mjs` 106/106.
+- **Open:** Deploy (die Laufzeitkopie weicht vom Quellstand ab, A/D ist nicht
+  deployt), Commit und Push durch den Nutzer. Auswertung der Triage-Daten; G3
+  bleibt bis dahin zurueckgestellt.
+
+## Important Details
+- **Quelle der Entscheidungen:** Nutzerauftrag „A+D" vom 03.12.2026 an den
+  Umsetzungsagenten (Owner-Entscheidung A: Metadaten-Variante, D: fuenf
+  sichtbare Familien). Dieselbe Quelle steht in `SECURITY.md`
+  („Decided 03.12.2026") und im PLANUNG-Nachtrag.
+- **Warum A Metadaten statt Inhalt:** Ein Ergebnistext oder ein Digest davon
+  waere im Audit ein Inhaltsleck und widerspraeche dem Audit-Vertrag; Familie
+  plus Teil/Zeile genuegt fuer die Triage. Getrennter Datensatz-Typ, damit
+  `execute`-Aufrufe (Code Mode) sichtbar werden, ohne die
+  Entscheidungsauswertung zu veraendern (mcp-report zaehlt Shield nicht).
+- **Warum D die Rollenzeile ausblendet:** `user:`/`### System:` stehen in
+  Logs, Quelltext und Doku und erzeugten fast nur Rauschen vor der Grenze;
+  im Log und im Audit bleibt die Familie erhalten. Die Gegenliste ist
+  absichtlich geschlossen, damit eine neue Familie den Vertragstest bricht.
+- **Zeilengrenzen:** `\n`, `\r`, `\r\n` (einmal gezaehlt), `\u2028`, `\u2029`;
+  `part` zaehlt nur Textteile. `scan` schreibt keinen Shield-Datensatz, `off`
+  bleibt unberuehrt.
+- **Grenze:** Ein Live-Beleg auf `[verdacht: rollenzeile]` ist nicht mehr
+  moeglich. Der Datensatz entsteht nur bei aktivem Audit und erfolgreichem
+  Schreibvorgang.
+- **Test-Seams:** nur prozessinterne Dependency-Injection fuer
+  `tests/test-index.mjs`; kein Env-Schalter, Produktionspfad ruft sie nie.
+
+## Next Move
+1. Nutzer: pruefen, dann committen und `deploy.ps1` ausfuehren; danach
+   `guard.log`/Audit auf `kind: "shield"` sichten.
+2. Triage auswerten (Familien und Positionen), danach G3 neu bewerten.
+
+## Relevant Files
+- `src/guard.js`: `INJECTION_FAMILIES`, `injectionPositions`.
+- `src/index.js`: `SHIELD_VISIBLE`, `SHIELD_LOG_ONLY`, `SHIELD_NOTICE`,
+  `shieldResult`, `setAppendRecordForTest`.
+- `src/diagnostics.js`: `setLogDirForTest`.
+- `src/audit.js`: Kopfkommentar (drei Datensatz-Typen).
+- `tests/test.mjs`, `tests/test-index.mjs`.
+- `SECURITY.md`, `METHODOLOGY.md`, `METHODOLOGY_de.md`, `PLANUNG.md`,
+  `CHANGELOG.md`, `docs/adr/0002-reviewer-und-sandbox.md`.

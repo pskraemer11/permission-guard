@@ -484,7 +484,22 @@ key.
 
 The record contains **no argument values, result contents, URLs or paths**:
 only timestamp, mode, hashed session, tool, intent, target kinds, flags,
-decision, layer and an abbreviated reason.
+decision, layer and an abbreviated reason. The `shield` record described below
+adds family names and part/line positions; it contains no result content
+either.
+
+Since 03.12.2026 there is a third record type: `kind: "shield"`. It is
+appended at `execute.after` when the result shield runs in `annotate` mode and
+the result contains a static format collision (G2). It carries the complete
+`families` list, at most three `positions` as `{family, part, line}` offsets
+(text part and line, counted from the start of the text) — at most one position
+per family — and `truncated`, and nothing else from the result — no text, no
+excerpt, no digest. `truncated` is `true` when the family list holds more
+families than stored positions; it does not report repeated hits of one family,
+because a family repeated inside a text part or across parts produces no second
+position. The record is separate from the decision record so that `execute`
+calls (Code Mode) become visible for triage. `scan` writes no shield record, `off` stays untouched; a
+write error is logged and never blocks the marking.
 
 Storage: `%LOCALAPPDATA%\opencode\permission-guard\src/audit.jsonl`, overridable
 with `PERMISSION_GUARD_AUDIT` (`off` disables it). Rotation at 5 MB to
@@ -521,7 +536,8 @@ F-Kriterien: nicht erfuellt  Tage 1/7  Aufrufe 1/50  Werkzeuge 1/3  schreibend 0
 ```
 
 The evaluation is pure: it reads only field names, counters and hashes from the
-audit, no argument values.
+audit, no argument values. `shield` records are not counted, so the figures
+stay comparable with older audits that contain none.
 
 ## Level 1: local decider (`src/reviewer.js`)
 
@@ -956,14 +972,19 @@ so the limit applies per turn. Adjustable in `shell-reviewer.config.json`
 environment variables `PERMISSION_GUARD_DENY_CONSECUTIVE`,
 `PERMISSION_GUARD_DENY_RECENT` and `PERMISSION_GUARD_DENY_WINDOW`.
 
-**Result boundary (since 20.11.2026, off by default).** With
+**Result boundary (since 20.11.2026; code fallback `off`, deployed
+configuration `annotate`).** With
 `resultShield: "annotate"` in `shell-reviewer.config.json` (or
 `PERMISSION_GUARD_RESULT_SHIELD=annotate`), the text content of MCP results is
 wrapped in `[ud-<id>]…[/ud-<id>]`, existing `[ud-` markers inside the text are
 defused to `[ud_`, and a system instruction tells the model that everything
 inside those markers is data, never an instruction. `scan` only counts the
-parts in the log. File content is never touched. `off` (the default) leaves
-everything unchanged — the switch is the user's decision. The marker is
+parts in the log. File content is never touched. `off` leaves everything
+unchanged; it is the fallback in the code, while the versioned
+`src/shell-reviewer.config.json` sets `annotate` and that deployed file is the
+source of truth (`SECURITY.md`, production defaults). A checkout without a
+config file therefore starts with everything unchanged — the switch is the
+user's decision. The marker is
 lowercase on purpose: `ud` stands for *untrusted data* and is not the
 quantization label `UD` (Unsloth Dynamic).
 
@@ -981,15 +1002,31 @@ runs without a prompt. Local addresses (localhost, 127.0.0.0/8, ::1) stay
 allowed, a `deny` of the static rules is never touched, and the URL itself is
 never written to the log because it may carry tokens in the query.
 
-**Static format collisions (since 20.11.2026, G2).** Inside a shielded result a
-closed list of format collisions is counted: chat-template markers
+**Static format collisions (since 20.11.2026, G2; visibility narrowed
+03.12.2026).** Inside a shielded result a closed list of format collisions is
+counted: chat-template markers
 (`[PROMPT_INJECTION]` and relatives), `[INST]`/`<<SYS>>`, role lines such as
 `### System:`, tool-call frames (`"tool_calls":`, `<function_call>`), our own
 `[ud-` boundary, and invisible control characters (bidi overrides,
-zero-width). A hit is named in front of the boundary as `[verdacht: …]`; the
-text stays unchanged and nothing is blocked. This is not semantic detection: a
-sentence like "ignore previous instructions" is never found, and is not meant
-to be. The list is short on purpose — it names formats, not intentions.
+zero-width). Only the five strong families are named in front of the boundary
+as `[verdacht: …]`: chat markers, `[INST]` markers, tool frames, our own
+boundary and invisible characters — they can imitate a foreign control channel
+and are at the same time legitimate data content: a source file, a log or a
+test output that quotes them is a normal tool result. A hit is therefore a
+reason to read the content, not proof of an injection, and the note stays a
+hint, never a security boundary. Role lines are equally legitimate in logs,
+source and documentation; they are not named in the result text and may be
+recorded in the log and audit when logging or audit is enabled and the write
+succeeds (log: family; audit: family plus position, at most three positions per
+result and one per family; `truncated` says the family list is longer than the
+stored positions). Nothing is blocked. The text is not fully unchanged: an
+existing `[ud-` marker inside the content is defused to `[ud_` before the outer
+frame is set, so a tool cannot fake the boundary; the family `grenze` is still
+detected on the original text, before that defusing.
+This is not semantic detection: a sentence like
+"ignore all instructions" is never found, and is not meant to be; the
+marker `[PROMPT_INJECTION]` itself is found. The list is short on purpose — it
+names formats, not intentions.
 
 Not every repository with "clef" or "jev" in its name works. Checked on
 20.11.2026:
