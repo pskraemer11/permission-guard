@@ -5,8 +5,17 @@
 // einen Schluessel aus Sitzung, Werkzeug und Argument-Hash - D0 hat gezeigt,
 // dass source.id je execute-Block gilt und fuer mehrere Aufrufe gleich ist.
 //
-// Der Datensatz enthaelt niemals Argumentwerte, Resultatinhalte, URLs oder
-// Pfade: nur Feldnamen, Zielarten, Flags, Entscheidungen und Hashes.
+// Seit 03.12.2026 kommt ein dritter Datensatz-Typ dazu: "shield". Er entsteht
+// im execute.after, nur im Modus "annotate" und nur bei einem Treffer der
+// statischen Formatkollisionen (G2). Inhalt: vollstaendige Familienliste,
+// hoechstens drei Positionen als {family, part, line} und "truncated". Das ist
+// reine Metadaten-Triage; der Datensatz steht getrennt vom Entscheidungs-
+// datensatz, damit auch execute-Aufrufe (Code Mode) sichtbar werden.
+//
+// Kein Datensatz enthaelt Argumentwerte, Resultatinhalte, URLs oder Pfade: nur
+// Feldnamen, Zielarten, Flags, Entscheidungen, Hashes und - im Shield-Datensatz
+// - Familiennamen mit Teil- und Zeilenposition. Kein Freitext, kein
+// Ergebnissexzerpt und kein Digest des Ergebnisses.
 //
 // Haertung (23.11.2026): Jeder Datensatz traegt zusaetzlich ein `mac`
 // (HMAC-SHA256 mit einem Schluessel aus `PERMISSION_GUARD_AUDIT_KEY` oder

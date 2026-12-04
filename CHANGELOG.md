@@ -8,6 +8,27 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Hinzugefügt
 
+- **Shield-Metadaten im Audit (03.12.2026, A):** Bei einem Treffer der
+  statischen Formatkollisionen schreibt der Ergebnis-Schild einen eigenen
+  Audit-Datensatz `kind: "shield"` — nur im Modus `annotate` und nur bei
+  Treffern. Er steht getrennt vom Entscheidungsdatensatz, damit auch
+  `execute`-Aufrufe (Code Mode) für die Triage sichtbar werden, und enthält
+  ausschließlich Metadaten: die vollständige Familienliste, höchstens drei
+  Positionen als `{family, part, line}` und `truncated`. Gezählt wird über
+  `\n`, `\r`, `\r\n` (einmal), `\u2028` und `\u2029`; `part` zählt nur
+  Textteile, nicht Indizes im `content`-Array. Kein Ergebnistext, kein Auszug,
+  kein Digest — ein Ergebnis-Hash wäre Korrelationsbedarf ohne Nutzen und
+  bliebe, wenn auch gekürzter, Ergebnisinhalt. Geändert: `src/guard.js`
+  (`injectionPositions`, `INJECTION_FAMILIES`), `src/index.js` (Datensatz,
+  Fehlerpfad über `onError`), `src/diagnostics.js` und `src/index.js`
+  (Diagnose-Ablage je Schreiben aufgelöst; `setLogDirForTest`/
+  `setAppendRecordForTest` sind reine Test-Seams ohne Env-Schalter),
+  `tests/test-index.mjs` (Metadaten-, Ketten-, Digest- und
+  `mcp-report`-Fälle), `METHODOLOGY.md`/`METHODOLOGY_de.md` (Audit-Abschnitt),
+  `SECURITY.md` (`kind:"shield"`, keine Inhalte, kein Digest),
+  `docs/adr/0002-reviewer-und-sandbox.md` (Nachtrag), `PLANUNG.md`,
+  `COMPACTIONS.md`. `node tests/test.mjs` 1094/1094,
+  `node tests/test-index.mjs` 106/106.
 - **Issue-Formulare und Discussions (02.12.2026):** `.github/ISSUE_TEMPLATE/`
   enthält `bug_report.yml` (Befehl/MCP-Aufruf, tatsächliche Entscheidung samt
   Grundzeile, Erwartung, Version, Laufzeit, OS, Konfiguration ohne Schlüssel),
@@ -200,6 +221,34 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Geändert
 
+- **Sichtbarkeit der Formatkollisionen eingegrenzt (03.12.2026, D):** Vor der
+  Grenze genannt werden nur noch die fünf starken Familien — Chat-Marker,
+  `[INST]`-Marker, Werkzeug-Rahmen, die eigene `[ud-`-Grenze und unsichtbare
+  Steuerzeichen. Rollenzeilen (`user:`, `### System:`) bleiben im Log und im
+  Audit, erscheinen aber nicht mehr im Ergebnistext; der Systemhinweis sagt
+  jetzt ausdrücklich, dass der `[verdacht: …]`-Prefix ein Hinweis und keine
+  Grenze ist und dass andere Kollisionen bei aktivem Log/Audit protokolliert
+  werden können. Erkannt wird auf dem Originaltext vor der Entschärfung, damit
+  die Familie `grenze` nicht verlorengeht. Geändert: `src/index.js`
+  (`SHIELD_VISIBLE`/`SHIELD_LOG_ONLY`, `SHIELD_NOTICE`, Textteil-Zähler),
+  `src/guard.js` (Kommentar zur Erkennung ohne Blockade),
+  `tests/test-index.mjs` (Rollenformen, starke Familien, Systemhinweis,
+  Vertragstest gegen die Familienliste), `tests/test.mjs`,
+  `METHODOLOGY.md`/`METHODOLOGY_de.md` (G2-Abschnitt), `SECURITY.md`
+  (Hinweis statt Grenze, Test-Seams),
+  `docs/adr/0002-reviewer-und-sandbox.md` (Nachtrag, alter Satz als überholt
+  markiert), `PLANUNG.md` (Ist-Zustand, G2-Triage, Nachtrag),
+  `COMPACTIONS.md` (neuer Block). `node tests/test.mjs` 1094/1094,
+  `node tests/test-index.mjs` 106/106.
+- **PLANUNG auf Stand 03.12.2026 (03.12.2026):** Ist-Zustand und offene Punkte
+  sind gegen den heutigen Stand geprüft: 202 Commits, PR-Workflow bis #40,
+  `tests/`-Umzug, Deploy-Pin `98afbb0b…`, 1080 Node-Tests vor A/D (siehe
+  Eintrag oben für den Stand danach), `MCP_GATING_MODE`
+  `active`, Issue-Formulare und Discussions, Release-Draft `v0.1.0`. Erledigt
+  sind damit Dateiwerkzeug-Entscheidung und Bench-Grundlage; neu offen ist nur
+  die Release-Veröffentlichung. Zwei widersprüchliche Altstellen (P0-9,
+  Warmup-Kaltstart) tragen jetzt einen Verweis auf ihre Erledigung; der
+  Nachtrag am Ende fasst die Welle zusammen.
 - **Testordner vereinheitlicht (02.12.2026):** `test/` (Node) und `tests/`
   (Python) lagen nebeneinander. Alle Node-Tests, Messwerkzeuge, Falllisten und
   Fixtures liegen jetzt unter `tests/`; `test/` ist entfallen. Mitgezogen:

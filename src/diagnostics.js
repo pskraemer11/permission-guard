@@ -11,10 +11,20 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { shortHash } from "./audit.js"
 
+// Reine Testabhängigkeit: Nur tests/test-index.mjs setzt diese Ablage, bevor
+// ein Diagnose-Log geschrieben wird. Der Produktionspfad ruft sie nie - es
+// gibt keinen Env-Schalter und kein frei wählbares Logverzeichnis in Prod.
+let logDirForTest = null
+
+export function setLogDirForTest(dir) {
+  logDirForTest = typeof dir === "string" && dir ? dir : null
+}
+
 export function guardLogDir(
   platform = process.platform,
   uid = typeof process.getuid === "function" ? process.getuid() : null,
 ) {
+  if (logDirForTest) return logDirForTest
   const suffix = platform === "win32" || uid === null ? "" : `-${uid}`
   return join(tmpdir(), `opencode-permission-guard${suffix}`)
 }

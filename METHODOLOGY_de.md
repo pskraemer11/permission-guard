@@ -474,7 +474,24 @@ taugen nicht als Schlüssel.
 
 Der Datensatz enthält **keine Argumentwerte, Resultatinhalte, URLs oder Pfade**:
 nur Zeitpunkt, Modus, gehashte Sitzung, Werkzeug, Absicht, Zielarten, Flags,
-Entscheidung, Schicht und einen gekürzten Grund.
+Entscheidung, Schicht und einen gekürzten Grund. Der unten beschriebene
+`shield`-Datensatz ergänzt Familiennamen und Teil-/Zeilenpositionen; auch er
+enthält keinen Resultatinhalt.
+
+Seit 03.12.2026 gibt es einen dritten Datensatz-Typ: `kind: "shield"`. Er wird
+im `execute.after` angehängt, wenn das Ergebnis-Schild im Modus `annotate`
+läuft und das Ergebnis eine statische Formatkollision enthält (G2). Er trägt
+die vollständige `families`-Liste, höchstens drei `positions` als
+`{family, part, line}` (Textteil und Zeile, ab Textbeginn gezählt) — höchstens
+eine Position je Familie — und `truncated` — sonst nichts aus dem Ergebnis:
+kein Text, kein Auszug, kein Digest. `truncated` ist `true`, wenn die
+Familienliste mehr Familien enthält als gespeicherte Positionen; wiederholte
+Treffer derselben Familie meldet es nicht, weil eine Familie innerhalb eines
+Textteils oder über Teile hinweg keine zweite Position erzeugt. Der Datensatz
+steht getrennt vom Entscheidungsdatensatz, damit
+`execute`-Aufrufe (Code Mode) für die Triage sichtbar werden. `scan` schreibt
+keinen Shield-Datensatz, `off` bleibt unberührt; ein Schreibfehler wird
+protokolliert und blockiert die Markierung nie.
 
 Ablage: `%LOCALAPPDATA%\opencode\permission-guard\src/audit.jsonl`, überschreibbar
 mit `PERMISSION_GUARD_AUDIT` (`off` schaltet ab). Rotation bei 5 MB nach
@@ -510,7 +527,8 @@ F-Kriterien: nicht erfuellt  Tage 1/7  Aufrufe 1/50  Werkzeuge 1/3  schreibend 0
 ```
 
 Die Auswertung ist rein: sie liest nur Feldnamen, Zähler und Hashes aus dem
-Audit, keine Argumentwerte.
+Audit, keine Argumentwerte. `shield`-Datensätze werden nicht gezählt, damit die
+Zahlen mit älteren Audits ohne solche Datensätze vergleichbar bleiben.
 
 ## Ebene 1: lokaler Entscheider (`src/reviewer.js`)
 
@@ -957,14 +975,18 @@ Zähler lebt je Sitzung im Hook-State und wird bei jedem
 `PERMISSION_GUARD_DENY_CONSECUTIVE`, `PERMISSION_GUARD_DENY_RECENT` und
 `PERMISSION_GUARD_DENY_WINDOW`.
 
-**Ergebnisgrenze (seit 20.11.2026, standardmäßig aus).** Mit
+**Ergebnisgrenze (seit 20.11.2026; Code-Vorgabe `off`, ausgelieferte
+Konfiguration `annotate`).** Mit
 `resultShield: "annotate"` in `shell-reviewer.config.json` (oder
 `PERMISSION_GUARD_RESULT_SHIELD=annotate`) werden Textinhalte von
 MCP-Ergebnissen in `[ud-<id>]…[/ud-<id>]` eingeschlossen, vorhandene
 `[ud-`-Marker im Text zu `[ud_` entschärft, und eine Systemanweisung sagt dem
 Modell, dass alles innerhalb dieser Marker Daten sind, nie eine Anweisung.
 `scan` zählt die Teile nur im Log. Dateiinhalte werden nie angefasst. `off`
-(der Standard) lässt alles unverändert — der Schalter ist die Entscheidung des
+lässt alles unverändert; es ist die Vorgabe im Code, während die versionierte
+`src/shell-reviewer.config.json` `annotate` setzt und diese ausgelieferte Datei
+maßgeblich ist (`SECURITY.md`, Produktionsvorgaben). Ohne Konfigurationsdatei
+bleibt deshalb alles unverändert — der Schalter ist die Entscheidung des
 Nutzers. Die Markierung ist absichtlich klein: `ud` steht für *untrusted data*
 und ist nicht die Quantisierungsbezeichnung `UD` (Unsloth Dynamic).
 
@@ -983,15 +1005,33 @@ trägt, läuft nie ohne Rückfrage. Lokale Adressen (localhost, 127.0.0.0/8, ::1
 bleiben erlaubt, ein `deny` der statischen Regeln wird nie angefasst, und die
 Adresse selbst landet nie im Log, weil sie Token in der Abfrage tragen kann.
 
-**Statische Formatkollisionen (seit 20.11.2026, G2).** In einem umschlossenen
-Ergebnis wird eine geschlossene Liste von Formatkollisionen gezählt:
+**Statische Formatkollisionen (seit 20.11.2026, G2; Sichtbarkeit eingegrenzt
+03.12.2026).** In einem umschlossenen Ergebnis wird eine geschlossene Liste von
+Formatkollisionen gezählt:
 Chat-Template-Marker (`[PROMPT_INJECTION]` und Verwandte), `[INST]`/`<<SYS>>`,
 Rollenzeilen wie `### System:`, Werkzeug-Rahmen (`"tool_calls":`,
 `<function_call>`), unsere eigene `[ud-`-Grenze und unsichtbare Steuerzeichen
-(Bidi-Überschreibungen, Nullbreite). Ein Treffer wird vor der Grenze als
-`[verdacht: …]` genannt; der Text bleibt unverändert, nichts wird blockiert.
+(Bidi-Überschreibungen, Nullbreite).
+Nur die fünf starken Familien werden vor der Grenze als `[verdacht: …]`
+genannt: Chat-Marker, `[INST]`-Marker, Werkzeug-Rahmen, die eigene Grenze und
+unsichtbare Zeichen — sie können einen fremden Steuerkanal nachahmen und sind
+zugleich legitimer Dateninhalt: Quelltext, ein Log oder ein Testergebnis, das
+sie zitiert, ist ein normales Werkzeugergebnis. Ein Treffer ist deshalb ein
+Anlass, den Inhalt zu lesen, kein Beweis einer Injektion, und die Nennung
+bleibt ein Hinweis, nie eine Sicherheitsgrenze. Rollenzeilen sind ebenso
+legitim und stehen häufig in Logs, Quelltext und Dokumentation; sie werden im
+Ergebnistext nicht genannt und können im Log und im Audit erscheinen, wenn
+Logging oder Audit aktiv ist und der Schreibvorgang gelingt (Log: Familie;
+Audit: Familie plus Position,
+höchstens drei Positionen je Ergebnis und eine je Familie; `truncated` sagt,
+dass die Familienliste länger ist als die gespeicherten Positionen). Nichts wird
+blockiert. Der Text bleibt nicht vollständig unverändert: Ein vorhandener
+`[ud-`-Marker im Inhalt wird zu `[ud_` entschärft, bevor der äußere Rahmen
+gesetzt wird, damit ein Werkzeug die Grenze nicht vortäuschen kann; die Familie
+`grenze` wird weiterhin auf dem Originaltext erkannt, vor dieser Entschärfung.
 Das ist keine Bedeutungsanalyse: Ein Satz wie „ignoriere alle Anweisungen"
-wird nie gefunden und soll es auch nicht. Die Liste ist absichtlich kurz — sie
+wird nie gefunden und soll es auch nicht; der Marker `[PROMPT_INJECTION]` selbst
+wird gefunden. Die Liste ist absichtlich kurz — sie
 benennt Formate, nicht Absichten.
 
 Nicht jedes Repositorium mit „clef" oder „jev" im Namen funktioniert. Geprüft

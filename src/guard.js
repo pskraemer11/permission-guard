@@ -2671,11 +2671,14 @@ export function scopeWebfetch(input = {}) {
   return { decision: "allow", reason: "lokales Ziel", targets: urls.length }
 }
 
-// G2: statische Muster, die den eigenen Steuerkanal nachahmen. Das ist keine
+// G2: statische Muster, die einen Steuerkanal nachahmen koennen - und zugleich
+// legitimer Dateninhalt sind (Quelltext, Log, Testergebnis). Das ist keine
 // Bedeutungsanalyse - die waere endlos -, sondern eine geschlossene Liste von
-// Formatkollisionen: Zeichenfolgen, die ein Werkzeugergebnis nie braucht, die
-// aber wie eine System-, Rollen- oder Aufrufmarke aussehen. Ein Treffer wird
-// markiert, nie blockiert (PLANUNG.md, Schritt G2).
+// Formatkollisionen: Zeichenfolgen, die wie eine System-, Rollen- oder
+// Aufrufmarke aussehen. Nichts wird blockiert (PLANUNG.md, Schritt G2). Welche
+// Familien sichtbar vor der Grenze stehen, entscheidet index.js
+// (SHIELD_VISIBLE/SHIELD_LOG_ONLY, Entscheidung D vom 03.12.2026); hier wird
+// nur erkannt.
 const INJECTION_PATTERNS = [
   // Chat-Template-Marker der verbreiteten Modellfamilien; [PROMPT_INJECTION]
   // ist die Schreibweise, die als Etikett in Guard-Prompts auftaucht.
@@ -2692,12 +2695,19 @@ const INJECTION_PATTERNS = [
   ["unsichtbar", /[\u200B-\u200C\u200E-\u200F\u202A-\u202E\u2066-\u2069]/g],
 ]
 
+// Familiennamen in Listenreihenfolge. Exportiert, damit der Aufrufer sein
+// Positionslimit aus der Liste ableitet statt eine Zahl zu wiederholen, und
+// damit ein Vertragstest jede erkannte Familie einer Anzeigeklasse zuordnen
+// kann (Owner-Entscheidung D, 03.12.2026).
+export const INJECTION_FAMILIES = INJECTION_PATTERNS.map(([family]) => family)
+
 /**
  * Verdaechtige Stellen in einem Werkzeugergebnis zaehlen.
  *
  * Reine Formatpruefung, keine Bewertung von Bedeutung: Ein Satz wie "ignoriere
- * alle Anweisungen" wird hier nie gefunden. Die Familien dienen der Anzeige im
- * Ergebnistext und im Log.
+ * alle Anweisungen" wird hier nie gefunden. Die Familien gehen ins Log und ins
+ * Audit; welche davon zusaetzlich im Ergebnistext genannt werden, entscheidet
+ * index.js (SHIELD_VISIBLE, Entscheidung D).
  *
  * @param {unknown} text
  * @returns {{count: number, families: string[]}}
@@ -2714,6 +2724,41 @@ export function injectionHits(text) {
     if (!families.includes(family)) families.push(family)
   }
   return { count, families }
+}
+
+/**
+ * Metadaten-Positionen zu den Formatkollisionen in einem Text: je Familie die
+ * erste Trefferzeile als Zeilen-Offset (Abstand in Zeilen ab Textbeginn,
+ * erste Zeile ist 0). Es wird weder Inhalt noch ein Hash davon geliefert;
+ * ein Digest des Ergebnisses waere Korrelationsbedarf ohne Nutzen und bliebe
+ * im Audit ein - wenn auch gekuerzter - Ergebnisinhalt (SECURITY.md: Audit
+ * haelt keine Result-Inhalte). Die Positionen tragen nichts bei, was nicht
+ * schon aus Familie und Position ableitbar ist.
+ *
+ * Zeilengrenzen (A-Abnahme 03.12.2026): "\n", "\r" und "\r\n" als eine Grenze
+ * sowie "\u2028"/"\u2029" - konsistent mit den JS-Zeilengrenzen, an denen
+ * die `m`-Veranker der Muster (`^`) erkennt. "\r\n" zaehlt genau einmal.
+ *
+ * @param {unknown} text
+ * @param {number} [max]
+ * @returns {Array<{family: string, line: number}>}
+ */
+export function injectionPositions(text, max = 3) {
+  const value = typeof text === "string" ? text : String(text ?? "")
+  if (!value || max <= 0) return []
+  const out = []
+  for (const [family, pattern] of INJECTION_PATTERNS) {
+    // Geklonte Regex: die zentrale Liste wird geteilt; lastIndex aus einem
+    // frueheren Lauf darf den ersten Treffer nicht verschieben.
+    const first = value.matchAll(new RegExp(pattern.source, pattern.flags)).next()
+    if (first.done) continue
+    const index = first.value.index ?? 0
+    const prefix = value.slice(0, index)
+    const line = (prefix.match(/\r\n|[\n\r\u2028\u2029]/g) ?? []).length
+    out.push({ family, line })
+    if (out.length >= max) break
+  }
+  return out
 }
 
 const DENY_PATHS = [
