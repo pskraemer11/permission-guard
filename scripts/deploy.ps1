@@ -4,7 +4,7 @@
     Deployt permission-guard aus dem Projekt in die Laufzeitverzeichnisse.
 
 .DESCRIPTION
-    Quelle ist dieses Verzeichnis (tools/permission-guard im Projekt). Es gibt
+    Quelle ist dieses Repository (der Ordner ueber scripts/). Es gibt
     zwei Ziele:
 
       - ~/.config/opencode/plugins/permission-guard  (OpenCode-Plugin, Node)

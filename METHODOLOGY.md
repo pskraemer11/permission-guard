@@ -214,7 +214,7 @@ an allowance even when the review record ends in `ask`.
 The verdict file condenses the SkillSpector reports and the review records:
 
 ```powershell
-node tools/permission-guard/src/skill-verdicts.mjs --reports logs/skillspector/2026-10-25 --reports logs/skillspector/2026-11-05 --write
+node src/skill-verdicts.mjs --reports logs/skillspector/2026-10-25 --reports logs/skillspector/2026-11-05 --write
 ```
 
 `--reports` is repeatable; for the same skill name, the directory named later

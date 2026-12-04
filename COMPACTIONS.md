@@ -4270,3 +4270,93 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
 - `tests/test.mjs`, `tests/test-index.mjs`.
 - `SECURITY.md`, `METHODOLOGY.md`, `METHODOLOGY_de.md`, `PLANUNG.md`,
   `CHANGELOG.md`, `docs/adr/0002-reviewer-und-sandbox.md`.
+
+================ Compaction 26.11.2026 / G-07 Komponenten-Ladeprobe ================
+## Objective
+- **Current:** Die letzte offene Ladeprobe der G-07-Verdrahtung in der Komponente
+  `tools/permission-guard` führen.
+- **Completed:** Root-Probe (26.11.2026) und Policy-Runde 24.11.2026.
+
+## Important Details
+- **Ergebnis (OpenCode, neue Session, tools/permission-guard):** Alle drei
+  G-07-Dateien waren im Kontext: die Komponenten-`SECURITY.md`,
+  `~/.agents/references/harness-threat-model.md` und
+  `~/.config/opencode/SECURITY-OPENCODE.md`; Zitat und Sandbox-Antwort
+  korrekt. G-07 damit vollständig verifiziert.
+- **Grenze:** Modell-Selbstauskunft ist kein Beweis. Erst Zitate und
+  Verhaltensantwort belegen die Ladung; die Root-Erstprobe hatte die globale
+  `$HOME/AGENTS.md` unterschätzt und wurde per Zweitprüfung mit einer nur dort
+  stehenden Zeile korrigiert.
+- **Quelle:** Parent `PLANUNG.md` Zeile 110–114 (verlinkt, nicht kopiert).
+
+## Work State
+### Completed
+- G-07-Gesamtstand: Root und Komponente je bestanden; die Komponenten-
+  `opencode.json` lädt die drei Sicherheitsdateien.
+### Active
+- (keine)
+### Blocked
+- (keine)
+
+## Next Move
+1. Öffentlichmachung der vier G-08-Kandidaten mit Schutz-Nachzug.
+2. Phase 5 (Mini-Eval); offene Guard-Restpunkte aus der Policy
+   (Deployment-Matrix, Modell-Vertrauen, Meldekontakt/Versionen).
+
+## Relevant Files
+- `SECURITY.md`, `opencode.json`, `~/.agents/references/harness-threat-model.md`,
+  `~/.config/opencode/SECURITY-OPENCODE.md`
+- Parent `PLANUNG.md` (106–114), `PLANUNG.md`, `CHANGELOG.md`
+
+================ Compaction 27.10.2026 / 10:25 — Watchdogs: Flackern behoben, Go-Proxy an Codex gekoppelt ================
+## Objective
+- **Current:** Konsolenflackern der Watchdogs beseitigen und die Proxy-Lifecycle-
+  Frage klären.
+- **Completed:** Reviewer-Fehlalarm-Fix, Prompt, Dauerregel (26.10.).
+
+## Important Details
+- **Flackern:** Task Scheduler startete `pwsh.exe` direkt; das Fenster entstand,
+  bevor `-WindowStyle Hidden` wirkte. Zwei versetzte 5-Minuten-Watchdogs ergaben
+  mehrere Dunkelphasen pro Zehnminutenfenster, auch im Gesundfall. Lösung:
+  `hidden-run.vbs` (Parent-Werkzeug) — `wscript.exe` startet pwsh mit
+  Fensterstil 0. S4U verworfen (Registrierung scheitert ohne Erhöhung,
+  Benutzervariablen unzuverlässig). Bekannte Grenze: `cmd /c` mit gequotetem
+  Redirect scheitert an cmd-Quoteregeln; pwsh-Aufrufe sind unberührt.
+- **Nutzerentscheid 27.10.:** Der Go-Proxy gehört zu Codex, nicht zu OpenCode.
+  Task `opencode-go-proxy` deaktiviert (nicht gelöscht); der Proxy-Watchdog
+  startet ihn nur bei laufendem Codex (`ChatGPT`, `codex`,
+  `codex-core-command-runner`) und beendet ihn sonst samt Prozesskette
+  (`taskkill /T` nach Wurzel-Wanderung). Takte: Proxy 1 min, Reviewer 5 min.
+- **Nebenbefund:** `codex-windows-sandbox-service.exe` ist Auto-Start-Dienst,
+  `codex-chrome-native-host.exe` gehört zum Browser — beide untauglich als
+  „Codex läuft"-Signal.
+- **Diagnoseweise:** Probe-Aufräumen und `>`-Tests erzeugten Rückfragen selbst;
+  Probe-Dateien werden jetzt überschrieben, Aufräumen gesammelt.
+- **Quelle:** Parent `COMPACTIONS.md` Zeile 1132–1193 (verlinkt, nicht kopiert).
+
+## Work State
+### Completed
+- Watchdog-Tasks umgestellt; Proxy-Task deaktiviert.
+- Funktionstests: Start-/Beenden-Zweig mit Dummy-Hörer, Reviewer-Watchdog im
+  Gesundfall (8080 Health 200), 366/366 Tests.
+- Drei Commits im Nested-Repo; kein Remote, Push offen.
+### Active
+- (keine)
+### Blocked
+- `~\.codex\watchdog_template.xml` blieb als Stub im geschützten Pfad;
+  Löschen guard-blockiert, der Nutzer entfernt von Hand.
+
+## Next Move
+1. Nutzerprobe nach Neustart: Flackern weg, Proxy startet mit Codex (≤ 1 min),
+   Log `%TEMP%\opencode-go-proxy-watchdog.log`.
+2. Morgen-Loch 08:24–09:26 auswerten: Der Aufwärmlauf scheitert sofort, wenn der
+   Server beim Plugin-Start noch nicht lauscht; Kandidat kurzer
+   Wiederholungsversuch (3 × 2 s).
+3. Smoke-Tag der Reviewer-Entschärfung weiter beobachten.
+
+## Relevant Files
+- `hidden-run.vbs` (Parent), Proxy-Watchdog (Picker-Repo),
+  `scripts/watchdog-reviewer.ps1`
+- Tasks `opencode-go-proxy` (Disabled), `opencode-go-proxy watchdog` (1 min),
+  `permission-guard reviewer watchdog` (5 min)
+- Parent `COMPACTIONS.md` (1132–1193), `PLANUNG.md`, `CHANGELOG.md` (27.10.2026)

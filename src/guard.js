@@ -953,7 +953,7 @@ const SCRIPT_WORKDIR_FLAG = /^-wo/i
 // "ask" - der Nutzer entscheidet, nie ein allow. Aendert sich das Skript,
 // passt der Hash nicht mehr und es gilt wieder die normale Bewertung; der Pin
 // wird dann bewusst mitgezogen.
-const DEPLOY_SCRIPT_SHA256 = "98afbb0b6868d97c137d98d772acc49c67d4d0d1b338fc50e4ef671448fa943c"
+const DEPLOY_SCRIPT_SHA256 = "5d42f1fbb72d065b2f8c2a1fd104d3b6f03fa47dbe4a8d536386338e01b823ff"
 const DEPLOY_PWSH_FLAGS = new Set(["-noprofile", "-nologo"])
 const DEPLOY_SCRIPT_FLAGS = new Set(["-check", "-skiptests"])
 const DEPLOY_ASK_REASON = "Deploy-Skript (gepinnter Inhalt): Aufruf nur mit Rueckfrage"
@@ -3231,9 +3231,10 @@ function skillVerdict(abs, opts) {
 }
 
 // Entscheidung 1 (22.10.2026): node nur fuer die Selbst-Skripte dieses Guards
-// (Tests und Messreihen), pfadverankert unter <projekt>\tools\permission-guard\
+// (Tests und Messreihen), pfadverankert unter <workspace>\tools\permission-guard\
 // und aufloesbar gegen den (per cd verfolgten) Arbeitsordner. Wird direkt im
-// Guard-Ordner gearbeitet, ist der Workspace selbst die Wurzel. Alles andere -
+// Guard-Ordner gearbeitet (seit dem Umzug 04.12.2026 der Regelfall), ist der
+// Workspace selbst die Wurzel. Alles andere -
 // fremde Skripte, --eval, --version, der nackte node-Aufruf - bleibt
 // Rueckfrage. deno, ruby und perl sind nicht bereitgestellt.
 const NODE_SELF_SCRIPTS = new Set([
@@ -3271,8 +3272,8 @@ function classifyNode(s, ctx) {
   if (!abs && ctx && /\$\{?\w/.test(rawArg)) ctx.varUnclear = true
   if (!abs) return "unknown"
   const base = normPath(opts.base)
-  // Zwei Wurzeln: der Regelfall (Projekt mit tools/permission-guard darin) und
-  // der Fall, dass der Workspace selbst der Guard-Ordner ist. Ohne die zweite
+  // Zwei Wurzeln: die fruehere Lage (Projekt mit tools/permission-guard darin)
+  // und der Fall, dass der Workspace selbst der Guard-Ordner ist. Ohne die zweite
   // Wurzel entstuende <workspace>\tools\permission-guard\tools\permission-guard
   // und die eigenen Testskripte waeren Rueckfragen.
   const roots = [normPath(`${base}\\tools\\permission-guard`)]

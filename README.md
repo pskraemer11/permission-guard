@@ -69,7 +69,7 @@ Which static rules interact with the guard is shown in
 
 ## Installation
 
-Source: `<project>\tools\permission-guard\`.
+Source: this repository (the folder holding `src/`, `tests/` and `scripts/`).
 Runtime: `$HOME\.config\opencode\plugins\permission-guard\` or
 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins/permission-guard` on Linux
 and macOS. Since 15.11.2026 there is a second target, `$HOME\.codex\hooks\`, with
@@ -80,13 +80,13 @@ agent should be able to change its own rules unnoticed. Development and testing
 therefore happen in the project, and deployment happens **once**:
 
 ```powershell
-cd "$HOME\Python-Projekte\AI+IDE-Hints"
-pwsh -File .\tools\permission-guard\scripts\deploy.ps1          # tests + copy + hash comparison
-pwsh -File .\tools\permission-guard\scripts\deploy.ps1 -Check   # compare only
+cd "$HOME\Python-Projekte\permission-guard"
+pwsh -File .\scripts\deploy.ps1          # tests + copy + hash comparison
+pwsh -File .\scripts\deploy.ps1 -Check   # compare only
 ```
 
 ```sh
-cd tools/permission-guard
+cd "$HOME/Python-Projekte/permission-guard"
 ./scripts/deploy.sh            # tests + copy + hash comparison
 ./scripts/deploy.sh --check    # compare only
 ```

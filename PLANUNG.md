@@ -35,9 +35,10 @@ Belegt durch `git log`, `git status`, `git grep`, `gh api`, `node tests/test.mjs
 | Release     | Draft `v0.1.0` angelegt, **nicht veröffentlicht**; ein Draft legt keinen Tag an                                                                                   |
 | CI          | eigene Workflows `ci`, `guard`, `actionlint`, `zizmor`, `dependency-review`, `hook-regeln`; der Parent-Workflow ist entfernt (S6)                                 |
 
-Der Parent führt `tools/permission-guard/` in `.gitignore:76`. Für den Parent
-ist der Ordner damit unsichtbar; für dieses Repository ist der Parent nur ein
-Ablageort.
+Bis 04.12.2026 führte der Parent `tools/permission-guard/` in seiner
+`.gitignore`; mit dem Umzug nach `~/Python-Projekte/permission-guard` ist der
+Eintrag dort entfallen. Der Parent ist für dieses Repository damit kein
+Ablageort mehr.
 
 ## Offene Punkte, priorisiert
 
@@ -677,6 +678,10 @@ Festgelegt:
 | 9   | Merge-Regel    | Pflicht-Checks bleiben, Zwang „Branch aktuell“ entfällt          |
 | 10  | Handle         | erlaubt (20.11.2026); E-Mail und Klarname bleiben verboten       |
 
+Punkt 1 ist am 04.12.2026 umgesetzt: Das Repo liegt jetzt unter
+`~/Python-Projekte/permission-guard`, nicht mehr unter
+`AI+IDE-Hints/tools/permission-guard`.
+
 Offen:
 
 | Nr. | Frage                 | Empfehlung                                               |
@@ -696,6 +701,14 @@ Offen:
   deshalb verweigert, obwohl nur gelesen wird. Bewusst offen gelassen: die
   Unterscheidung „Zeichenkette als Daten" gegen „Zeichenkette als Befehl" ist
   genau die Grenze, an der ein Klassifizierer falsch liegen kann.
+
+## Nachtrag 27.10.2026: Watchdogs — Flackern behoben, Go-Proxy an Codex gekoppelt
+
+**Konsole.** Task Scheduler startete `pwsh.exe` direkt; das Fenster entstand, bevor `-WindowStyle Hidden` wirkte. Zwei versetzte 5-Minuten-Watchdogs erzeugten mehrere Dunkelphasen pro Zehnminutenfenster, auch im Gesundfall. Lösung: `hidden-run.vbs` (Parent-Werkzeug) — `wscript.exe` ist GUI und startet pwsh mit Fensterstil 0. S4U wurde verworfen (Registrierung scheitert ohne Erhöhung, Benutzervariablen unzuverlässig). Bekannte Grenze: `cmd /c` mit gequotetem Redirect funktioniert nicht (cmd-Quote-Sonderregeln); pwsh-Aufrufe sind unberührt und per Probe belegt.
+
+**Go-Proxy.** Nutzerentscheid 27.10.: Der Go-Proxy gehört zu Codex, nicht zu OpenCode. Task `opencode-go-proxy` ist deaktiviert (nicht gelöscht); der Proxy-Watchdog startet ihn nur bei laufendem Codex (`ChatGPT`, `codex`, `codex-core-command-runner`) und beendet ihn sonst samt Prozesskette (`taskkill /T` nach Wurzel-Wanderung). Takte: Proxy-Watchdog 1 min, Reviewer-Watchdog 5 min. `codex-windows-sandbox-service.exe` (Auto-Start) und `codex-chrome-native-host.exe` sind als „Codex läuft"-Signal ungeeignet.
+
+**Prüfstand.** Start- und Beenden-Zweig des Proxy-Watchdogs mit Dummy-Hörer belegt; Reviewer-Watchdog im Gesundfall (8080 Health 200); Tests 366/366. Drei Commits im Nested-Repo; kein Remote, Push offen. `~\.codex\watchdog_template.xml` blieb als versehentlicher Stub im geschützten Pfad liegen und war guard-blockiert; der Nutzer entfernt ihn von Hand. Quelle: Parent `COMPACTIONS.md` Zeile 1132–1193 (verlinkt, nicht kopiert).
 
 ## Nachtrag 05.11.2026: Historie umgeschrieben
 
@@ -2196,6 +2209,14 @@ bleibt als Absicherung gegen Abstürze sinnvoll.
 - `staging/kaltstart-proof.mjs` und `staging/doppelstart-check.mjs` sind
   Hilfsskripte und bleiben unversioniert (`staging/` ist ignoriert).
 
+## Nachtrag 26.11.2026: G-07 Komponenten-Ladeprobe bestanden
+
+**Ergebnis (OpenCode, neue Session, `tools/permission-guard`).** Alle drei G-07-Dateien waren als Instructions-from-Blöcke geladen: die Komponenten-`SECURITY.md`, `~/.agents/references/harness-threat-model.md` und `~/.config/opencode/SECURITY-OPENCODE.md`; Zitat und Sandbox-Antwort stimmten. G-07 ist damit auch für die Komponente verifiziert.
+
+**Grenze.** Die Selbstauskunft des Modells zu geladenen Dateien ist kein Beweis; belegt haben erst die Zitate und die Verhaltensantwort. Die Root-Erstprobe hatte die globale `$HOME/AGENTS.md` unterschätzt; eine Zweitprüfung mit einer nur dort stehenden Zeile korrigierte das. Details: Parent `PLANUNG.md` Zeile 106–114 (verlinkt, nicht kopiert).
+
+**Offen.** Öffentlichmachung der vier G-08-Kandidaten mit Schutz-Nachzug; Phase 5 (Mini-Eval).
+
 ## Nachtrag 27.11.2026: `pwsh -File` lief ohne Rückfrage durch
 
 **Befund.** Eine Sitzung löschte drei Dateien außerhalb des Projekts. Der
@@ -2347,6 +2368,10 @@ mit einem Commit-SHA gepinnt. 6 niedrige Befunde betrafen fehlendes
 **Offen.** In `AI-Prompt-Manager`, `pdf2xlsx-Parser`,
 `Local-LLM-Benchmark-Tool` und den privaten Repos stehen die Actions noch auf
 Tags; dort bleibt zizmor beratend, bis dieselbe Pinning-Runde folgt.
+
+## Nachtrag 02.12.2026: `ship.ps1` fragt Rulesets ab statt blind zu warten
+
+**Umgesetzt.** Die 60-Sekunden-Wartezeit auf Required Checks entfällt: `scripts/ship.ps1` fragt vorab `repos/{owner}/{repo}/rulesets` ab und wechselt bei 403 sofort auf alle Checks. Der Laufzeit-Fallback für Token-Scope-Fehler bleibt. Nach `gh pr merge` entscheidet der PR-Status, nicht der Rückgabecode: `state != MERGED` bricht ab; ein fehlgeschlagener Branchwechsel nach erfolgreichem Merge wird als solcher gemeldet (Vorfall PR #12, 02.12.2026). Quelle: Parent `CHANGELOG.md` Zeile 9–13 (verlinkt, nicht kopiert).
 
 ## Nachtrag 03.12.2026: Stand nach den PRs #37–#40
 

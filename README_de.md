@@ -72,7 +72,7 @@ Welche statischen Regeln mit dem Guard zusammenspielen, zeigt
 
 ## Installation
 
-Quelle: `<Projekt>\tools\permission-guard\`.
+Quelle: dieses Repository (der Ordner mit `src/`, `tests/` und `scripts/`).
 Laufzeit: `$HOME\.config\opencode\plugins\permission-guard\` bzw.
 `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins/permission-guard` unter
 Linux und macOS. Dazu kommt seit 15.11.2026 das zweite Ziel
@@ -83,13 +83,13 @@ Agent soll seine eigenen Regeln unbemerkt ändern können. Deshalb wird im Proje
 entwickelt und getestet, dann **einmal** deployt:
 
 ```powershell
-cd "$HOME\Python-Projekte\AI+IDE-Hints"
-pwsh -File .\tools\permission-guard\scripts\deploy.ps1          # Tests + Kopie + Hashvergleich
-pwsh -File .\tools\permission-guard\scripts\deploy.ps1 -Check   # nur vergleichen
+cd "$HOME\Python-Projekte\permission-guard"
+pwsh -File .\scripts\deploy.ps1          # Tests + Kopie + Hashvergleich
+pwsh -File .\scripts\deploy.ps1 -Check   # nur vergleichen
 ```
 
 ```sh
-cd tools/permission-guard
+cd "$HOME/Python-Projekte/permission-guard"
 ./scripts/deploy.sh            # Tests + Kopie + Hashvergleich
 ./scripts/deploy.sh --check    # nur vergleichen
 ```
