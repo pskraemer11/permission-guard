@@ -249,6 +249,14 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   die Release-Veröffentlichung. Zwei widersprüchliche Altstellen (P0-9,
   Warmup-Kaltstart) tragen jetzt einen Verweis auf ihre Erledigung; der
   Nachtrag am Ende fasst die Welle zusammen.
+- **`ship.ps1` fragt Rulesets ab statt blind zu warten (02.12.2026):** Die
+  60-Sekunden-Wartezeit auf Required Checks entfällt; `scripts/ship.ps1` fragt
+  vorab `repos/{owner}/{repo}/rulesets` ab und wechselt bei 403 sofort auf alle
+  Checks. Der Laufzeit-Fallback für Token-Scope-Fehler bleibt. Nach
+  `gh pr merge` entscheidet der PR-Status, nicht der Rückgabecode:
+  `state != MERGED` bricht ab; ein fehlgeschlagener Branchwechsel nach
+  erfolgreichem Merge wird als solcher gemeldet (Vorfall PR #12, 02.12.2026).
+  Quelle: Parent `CHANGELOG.md` Zeile 9–13 (verlinkt, nicht kopiert).
 - **Testordner vereinheitlicht (02.12.2026):** `test/` (Node) und `tests/`
   (Python) lagen nebeneinander. Alle Node-Tests, Messwerkzeuge, Falllisten und
   Fixtures liegen jetzt unter `tests/`; `test/` ist entfallen. Mitgezogen:
@@ -1113,6 +1121,20 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   `hashRecord()`, `appendRecord()`, `checkAnchor()`, `verifyChain()`); bei
   Konfigurationswerten stehen die Schlüssel (`apiKeyEnv`, `resultShield`,
   `gitShadow`). Die Zeilen waren seit dem Wachstum von `guard.js` verschoben.
+- **SECURITY.md-Runde 24.11.2026: G-02, D01, G-07 Komponenten, G-08
+  (Nachtrag aus dem Parent):** G-02 als akzeptierte Grenze bestätigt
+  (Audit-Kette ist keine Signatur; Single-User/Loopback, kein Code). D01:
+  Tippfehler in `~/.agents/references/harness-threat-model.md`, A6-Stand in
+  `SECURITY.md`, Server-Modus und MCP-als-Fremdes in `SECURITY-OPENCODE.md`
+  sowie die Codex-Drei-Grade in `SECURITY-CODEX.md` korrigiert. G-07:
+  `opencode.json` je Komponente (`tools/codex-picker`,
+  `tools/ai-prompt-manager`, `tools/permission-guard`) mit `instructions`;
+  `check_jsonc.py` meldet `JSONC GUELTIG`, die GUI-Ladeprobe blieb offen.
+  G-08: `.github/CODEOWNERS` plus Branch-Schutz (Owner-Review, 1 Freigabe) in
+  vier öffentlichen Repos; `permission-guard` hatte den Schutz vorbestehend, die
+  0-Approval-Rulesets folgten am 27.11. Private Repos ohne Pro nicht schützbar,
+  vier Kandidaten für eine spätere Öffentlichmachung notiert. Quelle: Parent
+  `CHANGELOG.md` Zeile 99–106 (verlinkt, nicht kopiert).
 - **Kaltstart über den Plugin-Pfad belegt (24.11.2026):** `ensureRunning` aus
   dem deployten `reviewer.js` aufgerufen, nachdem Watchdog und Server aus
   waren: `started` nach 26 ms, `/health` ok nach 5059 ms, `/v1/models` nennt
@@ -1201,6 +1223,17 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   Prompt-Schaerfung (Textvorschlag in `PLANUNG.md`), andere pytest-Optionen
   als `--basetemp` (nicht bewiesen, eigene Probe noetig), Shell-Pfad von
   P1-03 (nur Edit-Pfad geschlossen).
+
+- **Guard-Grundlage vom 22.10.2026 (Nachtrag aus dem Parent):** An dem Tag
+  entstanden Netz-Lesen (`classifyNetwork()`: `Invoke-WebRequest`/
+  `Invoke-RestMethod` inkl. Aliase, GET/HEAD, kein `-OutFile`/`-Body`), die enge
+  Python-Freigabe (`python -m pytest` und `python -m ruff check` lesend,
+  `ruff format`/`--fix` als Zielpfadprüfung), die CLI-Allowlists für `opencode`
+  und `firecrawl`, die Verweigerung unlesbarer Formen (`&`/Dot-Sourcing) und die
+  Geheimnis-Ausnahme für Such-Ersetzungen. Der Teststand wuchs von 89 auf 232
+  Fälle. Die Tagesdetails (Punkt 8.1–8.8, Replay-Zahlen, Deploy-Belege) stehen
+  im Parent; Quelle: Parent `CHANGELOG.md` Zeile 667 und 812–893 (verlinkt,
+  nicht kopiert).
 
 ## [0.1.0] - 2026-11-05
 
