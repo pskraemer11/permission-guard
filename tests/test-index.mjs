@@ -990,11 +990,10 @@ check("allow dazwischen setzt den Zaehler zurueck", askAfterAllow.effect === "as
     !shieldJson.includes(leakMarker) &&
       !shieldJson.includes(mailSecret) &&
       !shieldJson.includes("tok3711") &&
-      // Negativ-Assertion in Tests: Das Audit darf das Secret nicht enthalten.
-      // Keine Sanitisierung von Untrusted-Input; CodeQL meldet hier einen
-      // false positive (Teilung des Literals wird zusammengefaltet).
-      // codeql[js/incomplete-url-substring-sanitization]
-      !shieldJson.includes("example371371.com") &&
+      // Direkter Secret-Check statt Domain-Substring: das volle URL-Secret
+      // darf im Audit nicht auftauchen. Keine URL-Pruefung, kein Literal,
+      // daher kein CodeQL-Alert und keine Suppression noetig.
+      !shieldJson.includes(urlSecret) &&
       !shieldJson.includes(hashSecret),
     shieldJson.slice(0, 120),
   )
