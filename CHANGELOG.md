@@ -8,6 +8,10 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Hinzugefügt
 
+- **Release `v0.1.0` veröffentlicht (04.12.2026):** GitHub Release `Latest`
+  mit Notizen aus `staging/release-notes-0.1.0.md`, Tag `v0.1.0` auf
+  `8ac2111` (Merge von PR #41). `package.json` bleibt bei
+  `"version": "0.1.0"` und `"private": true`; kein npm-Publish.
 - **Shield-Metadaten im Audit (03.12.2026, A):** Bei einem Treffer der
   statischen Formatkollisionen schreibt der Ergebnis-Schild einen eigenen
   Audit-Datensatz `kind: "shield"` — nur im Modus `annotate` und nur bei
@@ -822,6 +826,11 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Behoben
 
+- **CodeQL-Fehlalarm im Audit-Test (04.12.2026):** Der Alarm
+  `js/incomplete-url-substring-sanitization` war ein Fehlalarm; eine
+  Unterdrückung per Kommentar wirkte nicht. Der Test prüft jetzt direkt das
+  Feld `urlSecret` statt eines Domain-Substrings im Audit-Datensatz
+  (`7fb8fad`, `a057c5b`, `3d468dc`). Produktivcode unverändert.
 - **Argumentwert galt als Pfadziel (02.12.2026):** `extractTargets` nimmt ohne
   expliziten Pfadparameter (`-Path`, `-LiteralPath`, `-Destination`) jedes
   Argument ohne Strich als Ziel. Der Wert von `-ErrorAction`

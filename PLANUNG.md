@@ -1,6 +1,6 @@
 # PLANUNG — permission-guard
 
-Stand: 03.12.2026
+Stand: 04.12.2026
 
 ## Wozu dieses Dokument
 
@@ -16,24 +16,24 @@ Architekturentscheidungen.
 In `\docs\adr\0002-reviewer-und-sandbox.md` finden sich Full-Review-Ergebnisse 
 und eine Planung, wie die Codex Sandbox für OpenCode integriert werden kann.
 
-## Ist-Zustand (03.12.2026)
+## Ist-Zustand (04.12.2026)
 
 Belegt durch `git log`, `git status`, `git grep`, `gh api`, `node tests/test.mjs`,
 `node tests/bench-mcp.mjs` und `python -m pytest tests -q`.
 
-| Bereich     | Zustand                                                                                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Git         | Branch `main`, 202 Commits (HEAD `dbff753`), Remote `origin`, PR-Workflow (gemergt bis #40), keine lokalen Tags                                                   |
-| Arbeitsbaum | nicht sauber: 15 geänderte Dateien (A+D, 03.12.2026), beide READMEs auf Testzahl 1094; unversioniert `docs/Marketing-Plan für Repo permission-guard.md` (privat)  |
-| Metadaten   | drei Identitätskombinationen: `permission-guard` (Noreply) sowie `PSK` als Autor mit `PSK` oder `GitHub` als Committer (geprüft 03.12.2026)                       |
-| Fixtures    | `tests/mcp-cases.jsonl` und die übrigen Falllisten nennen keine eigenen Benutzernamen und keine E-Mail-Adressen; Repository-Namen sind fiktiv (`team/lumen`)      |
-| Tests       | `node tests/test.mjs` 1094/1094, `tests/test-index.mjs` 106/106, `tests/test-wiring.mjs` 13/13, `tests/bench-mcp.mjs` 40/40; `pytest tests` 153 passed, 1 skipped |
-| Schild      | `resultShield` `annotate`; fünf starke Familien sichtbar vor der Grenze, Rollenzeilen nur Log/Audit (D); Treffer als `kind:"shield"`-Metadaten im Audit (A)       |
-| MCP         | `MCP_GATING_MODE = "active"`; Urteil über drei Ebenen, Schreibaufrufe `deny` (G-01)                                                                               |
-| npm         | `opencode-permission-guard` ist mit 1.0.0 an ein fremdes Paket vergeben; GitHub-only, `"private": true`                                                           |
-| GitHub      | `pskraemer11/permission-guard`; Ruleset `baseline` verlangt Pull Request und sieben Pflicht-Checks; Discussions und Issue-Formulare aktiv                         |
-| Release     | Draft `v0.1.0` angelegt, **nicht veröffentlicht**; ein Draft legt keinen Tag an                                                                                   |
-| CI          | eigene Workflows `ci`, `guard`, `actionlint`, `zizmor`, `dependency-review`, `hook-regeln`; der Parent-Workflow ist entfernt (S6)                                 |
+| Bereich     | Zustand                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Git         | Branch `main`, 210 Commits (HEAD `b08d60d`), Remote `origin`, PR-Workflow (gemergt bis #42), Tag `v0.1.0` (auf `8ac2111`)                                        |
+| Arbeitsbaum | sauber; unversioniert bleibt nur `docs/Marketing-Plan für Repo permission-guard.md` (privat, bewusst nicht getrackt)                                             |
+| Metadaten   | drei Identitätskombinationen: `permission-guard` (Noreply) sowie `PSK` als Autor mit `PSK` oder `GitHub` als Committer (geprüft 03.12.2026)                      |
+| Fixtures    | `tests/mcp-cases.jsonl` und die übrigen Falllisten nennen keine eigenen Benutzernamen und keine E-Mail-Adressen; Repository-Namen sind fiktiv (`team/lumen`)     |
+| Tests       | `node tests/test.mjs` 1094/1094, `tests/test-index.mjs` 106/106, `tests/test-wiring.mjs` 13/13, `tests/bench-mcp.mjs` 40/40; `pytest tests` 153 passed, 1 skipped|
+| Schild      | `resultShield` `annotate`; fünf starke Familien sichtbar vor der Grenze, Rollenzeilen nur Log/Audit (D); Treffer als `kind:"shield"`-Metadaten im Audit (A)      |
+| MCP         | `MCP_GATING_MODE = "active"`; Urteil über drei Ebenen, Schreibaufrufe `deny` (G-01)                                                                              |
+| npm         | `opencode-permission-guard` ist mit 1.0.0 an ein fremdes Paket vergeben; GitHub-only, `"private": true`                                                          |
+| GitHub      | `pskraemer11/permission-guard`; Ruleset `baseline` verlangt Pull Request und sieben Pflicht-Checks; Discussions und Issue-Formulare aktiv                        |
+| Release     | `v0.1.0` am 04.12.2026 veröffentlicht (GitHub Release `Latest`, 13:23 UTC), Tag auf `8ac2111`; Notizen aus `staging/release-notes-0.1.0.md`                      |
+| CI          | eigene Workflows `ci`, `guard`, `actionlint`, `zizmor`, `dependency-review`, `hook-regeln`; der Parent-Workflow ist entfernt (S6)                                |
 
 Bis 04.12.2026 führte der Parent `tools/permission-guard/` in seiner
 `.gitignore`; mit dem Umzug nach `~/Python-Projekte/permission-guard` ist der
@@ -42,50 +42,53 @@ Ablageort mehr.
 
 ## Offene Punkte, priorisiert
 
-Stand: 03.12.2026. Die Listen vom 20./21.11. sind gegen die späteren Nachträge
+Stand: 04.12.2026. Die Listen vom 20./21.11. sind gegen die späteren Nachträge
 geprüft; erledigte Punkte stehen darunter mit dem Beleg, der sie geschlossen hat.
 
 | Prio | Punkt                            | Was fehlt                                                                                                     | Aufwand | Abhängigkeit    |
 | ---- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------- | --------------- |
 | P2   | G2-Triage auswerten              | `kind:"shield"` (A) liefert Familien und Positionen; die Sichtung von Hand entfällt, die Auswertung steht aus | S       | G2-Triage       |
 | P2   | G3 lokales Modell im Graubereich | nur annotieren, nie blockieren; setzt die Auswertung der G2-Triage voraus                                     | L       | G2-Triage       |
-| P2   | Release `v0.1.0`                 | Draft mit `staging/release-notes-0.1.0.md` füllen, veröffentlichen, Tag prüfen                                | S       | Draft existiert |
 | P3   | P1-03 Shell-Pfad                 | `deny` gewinnt im Edit-Pfad, im Shell-Pfad nicht                                                              | M       | roter Fall      |
 | P3   | Smoke braucht Warmup             | `smoke-reviewer.mjs` wärmt nicht vor                                                                          | S       | keine           |
 | P3   | MMProj bei Clef-Flash            | nötig oder falsch verdrahtet? (~900 MB); der Betrieb läuft mit Kev-4B, die Frage betrifft nur Clef-Flash      | S       | Auftrag         |
 | P3   | Weg B: Sandbox-ADR               | eigener Entscheidungsauftrag, weniger `ask` bei gleicher Härte                                                | M       | Auftrag         |
 | —    | Suchmuster mit Befehlsnamen      | `Select-String -Pattern 'iex'` wird verweigert; bewusst offen als Grenze des Klassifizierers                  | —       | keine           |
 
-### Erledigt seit dem 20.11.2026 (fortgeschrieben 03.12.2026)
+### Erledigt seit dem 20.11.2026 (fortgeschrieben 04.12.2026)
 
-| Punkt                              | Beleg                                                                                                                                                                                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G1 live belegen                    | `webfetch allow -> allow lokales Ziel`, `shield annotate tool=execute`, Ergebnis trägt `[ud-…]`; externes Ziel `-> ask` (21.11.2026)                                                                                                                                |
-| P0-5 Prompt-Schärfung              | umgesetzt 20.11.2026: Frage und Nein-Seite geschärft, `bench-shell --repeat 3` 23/23                                                                                                                                                                                |
-| Dreiweg-Antwort                    | gemessen 21.11.2026: 14/14 mit und ohne; „Unbestimmt" kommt in keinem der 14 Fälle vor                                                                                                                                                                              |
-| P0-11 Server-Stapel                | gemessen 21.11.2026: bis 48.000 Zeichen Status 200 mit `-ub 4096` und mit `-ub 2048`; kein „too large" im Betrieb                                                                                                                                                   |
-| `-b`/`-ub` 2048                    | Default in `start-reviewer.ps1` seit 21.11.2026; Compute-Puffer 4297 → 2149 MiB, KV-Cache unverändert                                                                                                                                                               |
-| `start-reviewer.ps1` Zeitlimit     | erkennt gehaltene Log-Dateien in 10 s und bricht mit Pfad und Hinweis ab; `/health`-Schleife mit 120-s-Budget (21.11.2026)                                                                                                                                          |
-| Log-Ausweichen                     | belegte Standard-Log-Datei → `…<port>.<pid>.log`; `ensureRunning` schreibt nach `%TEMP%\permission-guard-start.log` (21.11.2026)                                                                                                                                    |
-| Plugin-Start                       | `spawn` ohne `detached`: Mit `detached: true` endete der Prozess unter Windows sofort, der Server kam immer erst vom Watchdog (21.11.2026)                                                                                                                          |
-| Doppelstart-Sperre                 | laufender `llama-server` mit gleichem Modellpfad und Port wird erkannt; der zweite Aufruf wartet auf das Modell statt zu starten (21.11.2026)                                                                                                                       |
-| Antwortzeit `/health`              | 2,0 bis 2,1 s im Leerlauf; Prüfungen deshalb mit 5 s Timeout, sonst gilt ein laufender Server als abwesend (21.11.2026)                                                                                                                                             |
-| P0-9 pytest-Optionen               | `--junit-xml`, `--junitxml`, `--html`, `--log-file`, `--result-log`, `--cache-clear`, `--pastebin`, `-o`, `--override-ini` und die Datei-Varianten von `--cov-report` bleiben Rückfrage; `-p no:cacheprovider` und `--cov-report term` bleiben erlaubt (21.11.2026) |
-| Warmup-Kaltstart                   | Kaltstart live belegt: `Aufwaermlauf fehlgeschlagen 2007 ms (ECONNREFUSED)`, erste Entscheidung `TypeError`. Seitdem wiederholt `warmOne` bis `warmupTimeoutMs` statt fünfmal; `test.mjs` 1002/1002 (21.11.2026)                                                    |
-| S6: Parent-Workflow entfernen      | `AI+IDE-Hints/.github/workflows/permission-guard.yml` existiert nicht mehr                                                                                                                                                                                          |
-| P2: Beobachtung nach Aktivierung   | `src/mcp-report.mjs`: F-Kriterien erfüllt — Tage 13/7, Aufrufe 191/50, Werkzeuge 23/3, schreibend 1/1                                                                                                                                                               |
-| P3: Shell-Fälle festschreiben      | `test/shell-model-cases.jsonl` und `test/bench-shell.mjs`, 23 Fälle                                                                                                                                                                                                 |
-| P3: G0/G1 Ergebnis-Form            | Grenz-Markierung umgesetzt und im Code-Mode-Pfad nachgezogen; `test-index.mjs` 45/45                                                                                                                                                                                |
-| P3: G2 statische Injection-Prüfung | sechs Format-Familien in `guard.js`; `test.mjs` 992/992                                                                                                                                                                                                             |
-| P3: Warmup-`TypeError`             | Ursache gefunden (`cause.cause`, `cause.errors`), Wiederholung bei `ECONNREFUSED`/`ECONNRESET` eingebaut                                                                                                                                                            |
-| ADR 0002, Offene Frage 1           | beantwortet durch „Stufe 3 umgesetzt (vier Achsen)"                                                                                                                                                                                                                 |
-| ADR 0002, Offene Frage 2           | beantwortet durch „Deny-Limits umgesetzt (Option B)"                                                                                                                                                                                                                |
-| Dateiwerkzeuge-Entscheidung        | 02.12.2026: `deny` bleibt; der Deploy läuft über die gepinnte Ausnahme (`DEPLOY_SCRIPT_SHA256`), damit entfällt die stille `ask`-Quittung                                                                                                                           |
-| Bench-Grundlage                    | `src/shell-reviewer.config.json` ist Quelle, per `deploy.ps1` deployt und per SHA256 verglichen                                                                                                                                                                     |
-| Testordner                         | `test/` und `tests/` zu `tests/` vereint (Commit `a984383`); `deploy.ps1` trägt den neuen Pin `98afbb0b…`                                                                                                                                                           |
-| Dokumentation                      | README/METHODOLOGY entdoppelt, AGENTS auf Englisch, `docs/opencode.permissions.example.jsonc` (Commit `f04ffd9`)                                                                                                                                                    |
-| GitHub-Oberfläche                  | Issue-Formulare und Discussions aktiv (Commit `f04ffd9`)                                                                                                                                                                                                            |
-| Release-Vorbereitung               | alten Tag `v0.1.0` entfernt, Draft angelegt; Veröffentlichung steht aus                                                                                                                                                                                             |
+| Punkt                              | Beleg                                                                                                                                                                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| G1 live belegen                    | `webfetch allow -> allow lokales Ziel`, `shield annotate tool=execute`, Ergebnis trägt `[ud-…]`; externes Ziel `-> ask` (21.11.2026)                                                                                                                               |
+| P0-5 Prompt-Schärfung              | umgesetzt 20.11.2026: Frage und Nein-Seite geschärft, `bench-shell --repeat 3` 23/23                                                                                                                                                                               |
+| Dreiweg-Antwort                    | gemessen 21.11.2026: 14/14 mit und ohne; „Unbestimmt" kommt in keinem der 14 Fälle vor                                                                                                                                                                             |
+| P0-11 Server-Stapel                | gemessen 21.11.2026: bis 48.000 Zeichen Status 200 mit `-ub 4096` und mit `-ub 2048`; kein „too large" im Betrieb                                                                                                                                                  |
+| `-b`/`-ub` 2048                    | Default in `start-reviewer.ps1` seit 21.11.2026; Compute-Puffer 4297 → 2149 MiB, KV-Cache unverändert                                                                                                                                                              |
+| `start-reviewer.ps1` Zeitlimit     | erkennt gehaltene Log-Dateien in 10 s und bricht mit Pfad und Hinweis ab; `/health`-Schleife mit 120-s-Budget (21.11.2026)                                                                                                                                         |
+| Log-Ausweichen                     | belegte Standard-Log-Datei → `…<port>.<pid>.log`; `ensureRunning` schreibt nach `%TEMP%\permission-guard-start.log` (21.11.2026)                                                                                                                                   |
+| Plugin-Start                       | `spawn` ohne `detached`: Mit `detached: true` endete der Prozess unter Windows sofort, der Server kam immer erst vom Watchdog (21.11.2026)                                                                                                                         |
+| Doppelstart-Sperre                 | laufender `llama-server` mit gleichem Modellpfad und Port wird erkannt; der zweite Aufruf wartet auf das Modell statt zu starten (21.11.2026)                                                                                                                      |
+| Antwortzeit `/health`              | 2,0 bis 2,1 s im Leerlauf; Prüfungen deshalb mit 5 s Timeout, sonst gilt ein laufender Server als abwesend (21.11.2026)                                                                                                                                            |
+| P0-9 pytest-Optionen               | `--junit-xml`, `--junitxml`, `--html`, `--log-file`, `--result-log`, `--cache-clear`, `--pastebin`, `-o`, `--override-ini` und die Datei-Varianten von `--cov-report` bleiben Rückfrage; `-p no:cacheprovider` und `--cov-report term` bleiben erlaubt (21.11.2026)|
+| Warmup-Kaltstart                   | Kaltstart live belegt: `Aufwaermlauf fehlgeschlagen 2007 ms (ECONNREFUSED)`, erste Entscheidung `TypeError`. Seitdem wiederholt `warmOne` bis `warmupTimeoutMs` statt fünfmal; `test.mjs` 1002/1002 (21.11.2026)                                                   |
+| S6: Parent-Workflow entfernen      | `AI+IDE-Hints/.github/workflows/permission-guard.yml` existiert nicht mehr                                                                                                                                                                                         |
+| P2: Beobachtung nach Aktivierung   | `src/mcp-report.mjs`: F-Kriterien erfüllt — Tage 13/7, Aufrufe 191/50, Werkzeuge 23/3, schreibend 1/1                                                                                                                                                              |
+| P3: Shell-Fälle festschreiben      | `test/shell-model-cases.jsonl` und `test/bench-shell.mjs`, 23 Fälle                                                                                                                                                                                                |
+| P3: G0/G1 Ergebnis-Form            | Grenz-Markierung umgesetzt und im Code-Mode-Pfad nachgezogen; `test-index.mjs` 45/45                                                                                                                                                                               |
+| P3: G2 statische Injection-Prüfung | sechs Format-Familien in `guard.js`; `test.mjs` 992/992                                                                                                                                                                                                            |
+| P3: Warmup-`TypeError`             | Ursache gefunden (`cause.cause`, `cause.errors`), Wiederholung bei `ECONNREFUSED`/`ECONNRESET` eingebaut                                                                                                                                                           |
+| ADR 0002, Offene Frage 1           | beantwortet durch „Stufe 3 umgesetzt (vier Achsen)"                                                                                                                                                                                                                |
+| ADR 0002, Offene Frage 2           | beantwortet durch „Deny-Limits umgesetzt (Option B)"                                                                                                                                                                                                               |
+| Dateiwerkzeuge-Entscheidung        | 02.12.2026: `deny` bleibt; der Deploy läuft über die gepinnte Ausnahme (`DEPLOY_SCRIPT_SHA256`), damit entfällt die stille `ask`-Quittung                                                                                                                          |
+| Bench-Grundlage                    | `src/shell-reviewer.config.json` ist Quelle, per `deploy.ps1` deployt und per SHA256 verglichen                                                                                                                                                                    |
+| Testordner                         | `test/` und `tests/` zu `tests/` vereint (Commit `a984383`); `deploy.ps1` trägt den neuen Pin `98afbb0b…`                                                                                                                                                          |
+| Dokumentation                      | README/METHODOLOGY entdoppelt, AGENTS auf Englisch, `docs/opencode.permissions.example.jsonc` (Commit `f04ffd9`)                                                                                                                                                   |
+| GitHub-Oberfläche                  | Issue-Formulare und Discussions aktiv (Commit `f04ffd9`)                                                                                                                                                                                                           |
+| Release-Vorbereitung               | alten Tag `v0.1.0` entfernt, Draft angelegt (03.12.2026)                                                                                                                                                                                                           |
+| Release `v0.1.0`                   | 04.12.2026 veröffentlicht: GitHub Release `Latest`, Tag `v0.1.0` auf `8ac2111`, Notizen aus `staging/release-notes-0.1.0.md`                                                                                                                                       |
+| S6: Umzug                          | Repo liegt seit 04.12.2026 unter `~/Python-Projekte/permission-guard`; Pfade in README, SECURITY, METHODOLOGY, `deploy.ps1` und `AGENTS.md` nachgezogen, Deploy-Pin `5d42f1fb…` (Commit `14bad4b`)                                                                 |
+| Deploy nach A/D                    | Laufzeitkopie mit A/D und neuem Pin ausgerollt; Prüfstand 1094/1094 und 106/106                                                                                                                                                                                    |
+| CodeQL-Fehlalarm                   | `js/incomplete-url-substring-sanitization`: eine Literal-Suppression wirkte nicht; der Test prüft jetzt direkt `urlSecret` statt eines Domain-Substrings (`7fb8fad`, `a057c5b`, `3d468dc`)                                                                         |
 
 |  |
 
@@ -2390,15 +2393,17 @@ Pflicht-Checks.
 `tests/bench-mcp.mjs` 40/40 (25 Verbote, 2 Graubereich),
 `pytest tests` 153 passed/1 skipped, Ruff, Ruff-Format und Pyright je
 Exitcode 0. Deploy ist gelaufen; die Laufzeitkopie weicht vom heutigen
-Quellstand ab, ein Deploy der A/D-Änderung steht aus. `deploy.ps1` trägt den
-Pin `98afbb0b…`.
+Quellstand ab, ein Deploy der A/D-Änderung steht aus *(überholt, siehe
+Nachtrag 04.12.2026)*. `deploy.ps1` trägt den
+Pin `98afbb0b…` *(überholt: `5d42f1fb…`)*.
 
 **Weiterhin offen.** Die G2-Sichtung (48 Treffer, 46 ohne Zuordnung) blockiert
 G3; P1-03 im Shell-Pfad, der fehlende Warmup in `smoke-reviewer.mjs`, die
 MMProj-Frage und Weg B (Sandbox-ADR) stehen unverändert. Neu ist nur die
 Veröffentlichung von `v0.1.0`: Der alte Tag ist entfernt, ein Draft mit
 GitHubs automatischem Text liegt bereit und braucht die Notizen aus
-`staging/release-notes-0.1.0.md`. Der Stand der G2-Sichtung ist inzwischen vom
+`staging/release-notes-0.1.0.md` *(überholt, siehe Nachtrag 04.12.2026)*. Der
+Stand der G2-Sichtung ist inzwischen vom
 Nachtrag „Ergebnis-Schild (A) und Sichtbarkeit (D)" abgelöst.
 
 **Warum dieses Dokument trotzdem hinterherhinkt.** Es wird punktuell
@@ -2441,3 +2446,39 @@ nie.
 
 **Prüfstand 03.12.2026.** `node tests/test.mjs` 1094/1094,
 `node tests/test-index.mjs` 106/106. Deploy, Commit und Push stehen aus.
+
+## Nachtrag 04.12.2026: Release, Deploy und Umzug
+
+**Release `v0.1.0`.** Der Stand aus A+D und dem Umzug ist als `v0.1.0`
+veröffentlicht (GitHub Release `Latest`, 04.12.2026 13:23 UTC, Tag auf
+`8ac2111`). Die Notizen stammen aus `staging/release-notes-0.1.0.md`; an
+`package.json` (`"version": "0.1.0"`, `"private": true`) änderte sich nichts.
+
+**Deploy.** Die Laufzeitkopie wurde mit A+D und dem neuen Pin ausgerollt. Weil
+`deploy.ps1` sich mit dem Umzug geändert hat, trägt `src/guard.js` jetzt
+`DEPLOY_SCRIPT_SHA256 = 5d42f1fb…`; der erste Deploy danach lief von Hand, wie
+es die Regel verlangt.
+
+**S6 abgeschlossen.** Die Inventur der Guard-Fakten im Parent ergab drei
+übernommene und drei hier bereits vorhandene Punkte (Verhältnis 3/6 in der
+Parent-Dokumentation, 3/143 in der hiesigen Zählung). Übernommen wurden die
+Fakten in `967c76d`, der Umzug samt Pfaden, Pin und Teststand in `14bad4b`;
+der Parent führt die Gegenrichtung in `24aa036` und `463b787`. Der Parent
+`tools/permission-guard/` ist damit kein Ablageort mehr. Der Reviewer-Watchdog
+wurde auf den neuen Pfad neu registriert.
+
+**Prüfstand 04.12.2026 (nach Umzug).** `node tests/test.mjs` 1094/1094,
+`node tests/test-index.mjs` 106/106, `tests/test-wiring.mjs` 13/13,
+`tests/bench-mcp.mjs` 40/40 (25 Verbote, 2 Graubereich), `pytest tests`
+153 passed/1 skipped, Ruff ohne Befund.
+
+**CodeQL.** Der Alarm `js/incomplete-url-substring-sanitization` im Audit-Test
+war ein Fehlalarm. Eine Suppression als Kommentar wirkte nicht; der Test prüft
+jetzt direkt das Feld `urlSecret` statt eines Domain-Substrings (`7fb8fad`,
+`a057c5b`, `3d468dc`).
+
+**Offen.** Der nächste Deploy braucht weiter einen Handlauf (neuer Pin). Der
+Reviewer startet nicht, solange `llama-server` fehlt. Die Parent-`SECURITY.md`
+führt den Guard an fünf Stellen noch unter dem alten Pfad. Die G3-Triage
+sammelt noch (3–7 Tage, 20–30 gelabelte Aufrufe). Unversioniert bleibt der
+private Marketing-Plan.
