@@ -201,7 +201,7 @@ weil sie eine Freigabe auch dann gehalten hätte, wenn das Prüfprotokoll zu
 Die Urteilsdatei verdichtet die SkillSpector-Berichte und die Prüfprotokolle:
 
 ```powershell
-node tools/permission-guard/src/skill-verdicts.mjs --reports logs/skillspector/2026-10-25 --reports logs/skillspector/2026-11-05 --write
+node src/skill-verdicts.mjs --reports logs/skillspector/2026-10-25 --reports logs/skillspector/2026-11-05 --write
 ```
 
 `--reports` ist wiederholbar; bei gleichem Skillnamen gewinnt das später

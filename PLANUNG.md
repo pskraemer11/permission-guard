@@ -35,9 +35,10 @@ Belegt durch `git log`, `git status`, `git grep`, `gh api`, `node tests/test.mjs
 | Release     | Draft `v0.1.0` angelegt, **nicht veröffentlicht**; ein Draft legt keinen Tag an                                                                                   |
 | CI          | eigene Workflows `ci`, `guard`, `actionlint`, `zizmor`, `dependency-review`, `hook-regeln`; der Parent-Workflow ist entfernt (S6)                                 |
 
-Der Parent führt `tools/permission-guard/` in `.gitignore:76`. Für den Parent
-ist der Ordner damit unsichtbar; für dieses Repository ist der Parent nur ein
-Ablageort.
+Bis 04.12.2026 führte der Parent `tools/permission-guard/` in seiner
+`.gitignore`; mit dem Umzug nach `~/Python-Projekte/permission-guard` ist der
+Eintrag dort entfallen. Der Parent ist für dieses Repository damit kein
+Ablageort mehr.
 
 ## Offene Punkte, priorisiert
 
@@ -676,6 +677,10 @@ Festgelegt:
 | ↳   |                | davon ≥ 1 schreibend (05.11.2026)                                |
 | 9   | Merge-Regel    | Pflicht-Checks bleiben, Zwang „Branch aktuell“ entfällt          |
 | 10  | Handle         | erlaubt (20.11.2026); E-Mail und Klarname bleiben verboten       |
+
+Punkt 1 ist am 04.12.2026 umgesetzt: Das Repo liegt jetzt unter
+`~/Python-Projekte/permission-guard`, nicht mehr unter
+`AI+IDE-Hints/tools/permission-guard`.
 
 Offen:
 

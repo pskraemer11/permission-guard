@@ -221,6 +221,17 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Geändert
 
+- **Umzug in ein eigenes Wurzelverzeichnis (04.12.2026):** Das Repo liegt
+  nicht mehr unter `AI+IDE-Hints/tools/permission-guard`, sondern eigenständig
+  in `~/Python-Projekte/permission-guard`. Nachgezogen sind nur aktive
+  Pfadangaben: `README.md`/`README_de.md` (Quelle und Deploy-Aufruf),
+  `SECURITY.md` (Deploy-Pfad-Hinweis), `METHODOLOGY.md`/`METHODOLOGY_de.md`
+  (Aufruf von `src/skill-verdicts.mjs`), der Kopfkommentar von
+  `scripts/deploy.ps1` samt neuem `DEPLOY_SCRIPT_SHA256` in `src/guard.js`,
+  zwei Kommentare in `classifyNode` sowie der Nachbarverweis in `AGENTS.md`
+  (`../codex-picker` → `../AI+IDE-Hints/tools/pareto-llm-picker`). Historische
+  Blöcke bleiben unverändert. Der erste Deploy nach dieser Änderung läuft von
+  Hand, weil die laufende Kopie noch den alten Hash hält.
 - **Sichtbarkeit der Formatkollisionen eingegrenzt (03.12.2026, D):** Vor der
   Grenze genannt werden nur noch die fünf starken Familien — Chat-Marker,
   `[INST]`-Marker, Werkzeug-Rahmen, die eigene `[ud-`-Grenze und unsichtbare

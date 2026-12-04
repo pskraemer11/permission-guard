@@ -50,7 +50,7 @@ sandbox bug, not a project bug — reported at
 <https://github.com/openai/codex/issues/19791> (as an additional comment there),
 still open. This section only documents the workaround until it goes away.
 Comparison and rationale: `CHANGELOG.md` in the neighbouring repository
-`../codex-picker`, ADR `docs/adr/0003-tmp-path-workaround-codex-sandbox.md`.
+`../AI+IDE-Hints/tools/pareto-llm-picker`, ADR `docs/adr/0003-tmp-path-workaround-codex-sandbox.md`.
 
 The fixture in `tests/conftest.py` therefore overrides `tmp_path`:
 
