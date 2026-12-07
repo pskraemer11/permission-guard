@@ -1385,7 +1385,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   neuen Standardpfad `C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe`.
   Zusätzlich ist in `CHANGELOG.md` der Eintrag vom 12.11.2026 um die spätere
   Verlagerung ergänzt: Der Abschnitt „Befehlszerlegung und Befehlsstil“ ist dort
-  für den 12.11.2026 als alleiniger Inhalt der `README.md` verzeichnet; belegt
+  für den 12.11.2026 als Abschnitt der `README.md` verzeichnet; belegt
   ist dieser Stand per 06e7da1 (13.11.2026), ein früherer uncommitteter Stand
   ist weder bestätigt noch ausgeschlossen (eine deutsche Fassung `README_de.md`
   entstand erst am 15.11.2026). Verlagert wurde er erst mit der Methodologie nach
@@ -1405,3 +1405,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   `-Server` statt als letzten Suchkandidaten, und die Datumsangabe zum
   README-Abschnitt trennt den Eintrag vom 12.11.2026 von seinem Beleg per
   06e7da1 (13.11.2026).
+- **Nachtrag (07.12.2026):** Die Formulierung „alleiniger Inhalt der
+  `README.md`“ oben war falsch; `git show 06e7da1:README.md` enthält 15 Kapitel.
+  Sie lautet jetzt „als Abschnitt der `README.md` verzeichnet“. Die vorsichtige
+  Datumsabgrenzung bleibt unverändert.
