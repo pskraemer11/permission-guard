@@ -1409,3 +1409,10 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   `README.md`“ oben war falsch; `git show 06e7da1:README.md` enthält 15 Kapitel.
   Sie lautet jetzt „als Abschnitt der `README.md` verzeichnet“. Die vorsichtige
   Datumsabgrenzung bleibt unverändert.
+
+## Nachtrag (07.12.2026) — MCP-Gating
+
+- **MCP-Gating bleibt `active` (Nutzerentscheidung).** Siehe den `PLANUNG.md`-
+  Nachtrag vom selben Tag. `MCP_GATING_MODE` bleibt `"active"`; die Messung
+  über `mcp-report.mjs` läuft weiter. Kein neues Ereignis am 05.11.2026, keine
+  Rückdatierung.

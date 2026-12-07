@@ -2493,3 +2493,25 @@ aus `-Server` (Default Altpfad). Seit diesem Commit gilt `-Server`,
 Workstation bereits auf denselben Build gesetzt. Risiko: Ein fremder Rechner hat den Ordner nicht, dann bricht der
 Start mit klarer Meldung ab (fail closed). Die Skripte wurden nicht
 ausgeführt, nur per PowerShell-Parser geprüft; kein Modelllauf.
+
+## Nachtrag 07.12.2026: MCP-Gating active bleibt (Nutzerentscheidung nachgetragen)
+
+Der Nutzer hat am 07.12.2026 entschieden, dass `MCP_GATING_MODE = "active"`
+bleibt. Im laufenden Betrieb sollen mehr Daten gesammelt werden; der Stand von
+`mcp-report.mjs` wird dazu geholt und ausgewertet. Der Deploy kommt vor dem
+Start des Reviewers (Kev-4B, GPU, Dauerbetrieb über Watchdog und Hooks,
+Smart-Start ja).
+
+Die Quellenlage ist verteilt. Die Aktivierung vom 05.11.2026 ist mit einem
+beobachteten Aufruf in `PLANUNG.md:626-634` und in `CHANGELOG.md:824-827`
+dokumentiert; die Grundlage ist
+`docs/entscheidungsgrundlage-mcp-gating-2026-10-29.md`. Der offene Punkt `O-4`
+hat in diesem Repository keinen Beleg: 0 Treffer in Dokumentation und
+Quelltext. Der einzige Treffer in `package-lock.json` ist ein zufälliger
+Teilstring in einer Prüfsumme und belegt nichts. Dieser Nachtrag ist eine
+heute datierte Stärkung der Entscheidung; er ist kein neues Ereignis vom
+05.11.2026 und keine Rückdatierung.
+
+Als Kriterium gilt: Die Datenbasis aus `mcp-report.mjs` zählt Tage, Aufrufe und
+Werkzeuge. Sie dient der Kontrolle nach der Aktivierung. Sie ist keine
+Vorbedingung für die Aktivierung.
