@@ -1375,7 +1375,7 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 - **Standardpfad für `llama-server.exe` auf den RTX-Build umgestellt:** Die
   drei Skripte `scripts/start-reviewer.ps1`, `scripts/bench-quality.ps1` und
-  `scripts/bench-reviewer.ps1` nannten als letzten Kandidaten ihrer Suche
+  `scripts/bench-reviewer.ps1` nannten als Standardwert für `-Server`
   `C:\Program Files\llama.cpp\llama-server.exe`. Diesen Ordner gibt es auf der
   Workstation nicht; der Build liegt unter dem Ordner `Llama.cpp-rtx5060ti`.
   Die Suche selbst ist mit diesem Commit neu eingeführt: Am 04.12.2026 nahmen
@@ -1384,10 +1384,12 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   Pfad aus `-Server`, sonst `LLAMA_CPP_SERVER_EXE`, sonst `PATH`, sonst dem
   neuen Standardpfad `C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe`.
   Zusätzlich ist in `CHANGELOG.md` der Eintrag vom 12.11.2026 um die spätere
-  Verlagerung ergänzt: Der Abschnitt „Befehlszerlegung und Befehlsstil“ stand am
-  12.11.2026 allein in `README.md` (eine deutsche Fassung `README_de.md`
-  entstand erst am 15.11.2026) und wurde erst mit der Methodologie nach
-  `METHODOLOGY.md`/`METHODOLOGY_de.md` verlagert. Risiko: Auf einem Rechner ohne
+  Verlagerung ergänzt: Der Abschnitt „Befehlszerlegung und Befehlsstil“ ist dort
+  für den 12.11.2026 als alleiniger Inhalt der `README.md` verzeichnet; belegt
+  ist dieser Stand per 06e7da1 (13.11.2026), ein früherer uncommitteter Stand
+  ist weder bestätigt noch ausgeschlossen (eine deutsche Fassung `README_de.md`
+  entstand erst am 15.11.2026). Verlagert wurde er erst mit der Methodologie nach
+  `METHODOLOGY.md`/`METHODOLOGY_de.md`. Risiko: Auf einem Rechner ohne
   diesen Ordner trifft der Standardpfad ins Leere; dann greifen Parameter oder
   Variable, und die Abbruchmeldung bleibt eindeutig (fail closed). Kein Server
   gestartet, keine Modellmessung.
@@ -1398,3 +1400,8 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   Abschnitt in der README; `add47fd` legt `METHODOLOGY.md`/`METHODOLOGY_de.md`
   erst an und kürzt beide READMEs. Der Eintrag vom 12.11.2026 nennt deshalb
   wieder die README als damaligen Ort und ergänzt nur die spätere Verlagerung.
+  Nachträglich präzisiert: Der Nachtrag oben nennt den alten Pfad
+  `C:\Program Files\llama.cpp\llama-server.exe` jetzt als Standardwert für
+  `-Server` statt als letzten Suchkandidaten, und die Datumsangabe zum
+  README-Abschnitt trennt den Eintrag vom 12.11.2026 von seinem Beleg per
+  06e7da1 (13.11.2026).
