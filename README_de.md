@@ -166,6 +166,16 @@ verlässlichere Weg: sie greifen unabhängig vom Ablageort.
 .\scripts\start-reviewer.ps1 -Stop
 ```
 
+Den Pfad zu `llama-server.exe` löst das Skript in dieser Reihenfolge auf:
+`-Server`, dann `LLAMA_CPP_SERVER_EXE`, dann den Eintrag im `PATH`, zuletzt den
+eingebauten Standardpfad. Eine gesetzte, aber nicht vorhandene Variable wird
+übersprungen. Die beiden Bench-Skripte nutzen dieselbe Reihenfolge. Dauerhaft
+für den Benutzer setzen:
+
+```powershell
+[Environment]::SetEnvironmentVariable("LLAMA_CPP_SERVER_EXE", "C:\Pfad\zu\llama-server.exe", "User")
+```
+
 Der Standardweg nutzt CUDA mit `-ngl all`. `-Cpu` ist für Rechner ohne
 NVIDIA-Grafikkarte oder einen reinen CPU-Build gedacht; dort `timeoutMs` auf 8000
 setzen, weil eine Entscheidung dann rund 4 s dauert. Warum der Starter
