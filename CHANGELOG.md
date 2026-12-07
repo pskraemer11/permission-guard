@@ -8,6 +8,15 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Hinzugefügt
 
+- **Session-Umzugsbackup lokal archiviert (04.12.2026):** Das Backup des
+  Umzugs vom alten Pfad `AI+IDE-Hints/tools/permission-guard` nach
+  `permission-guard` enthält 122 Sitzungsdatensätze und Nachrichtenzahlen,
+  aber keine Chat-Inhalte. Die Datei stammt aus `%TEMP%\opencode`, ist ein
+  Arbeitsbeleg und bleibt unversioniert; sie ist nicht Teil des Repositories.
+- **Release `v0.1.0` veröffentlicht (04.12.2026):** GitHub Release `Latest`
+  mit Notizen aus `staging/release-notes-0.1.0.md`, Tag `v0.1.0` auf
+  `8ac2111` (Merge von PR #41). `package.json` bleibt bei
+  `"version": "0.1.0"` und `"private": true`; kein npm-Publish.
 - **Shield-Metadaten im Audit (03.12.2026, A):** Bei einem Treffer der
   statischen Formatkollisionen schreibt der Ergebnis-Schild einen eigenen
   Audit-Datensatz `kind: "shield"` — nur im Modus `annotate` und nur bei
@@ -822,6 +831,20 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
 
 ### Behoben
 
+- **llama-server-Pfad wird aufgelöst statt fest verdrahtet (04.12.2026):**
+  `scripts/start-reviewer.ps1`, `scripts/bench-quality.ps1` und
+  `scripts/bench-reviewer.ps1` bestimmen den Pfad jetzt in fester Reihenfolge:
+  `-Server`, `LLAMA_CPP_SERVER_EXE`, Eintrag im `PATH`, bisheriger
+  Standardpfad. Eine gesetzte, aber nicht vorhandene Variable wird
+  übersprungen; ohne Treffer bricht das Skript mit klarer Meldung ab. Ursache:
+  Der fest eingetragene Pfad `C:\Program Files\llama.cpp\llama-server.exe`
+  existiert auf der Workstation nicht, deshalb scheiterte der Reviewer-Start
+  nach dem Aufwärmlauf mit `ECONNREFUSED`.
+- **CodeQL-Fehlalarm im Audit-Test (04.12.2026):** Der Alarm
+  `js/incomplete-url-substring-sanitization` war ein Fehlalarm; eine
+  Unterdrückung per Kommentar wirkte nicht. Der Test prüft jetzt direkt das
+  Feld `urlSecret` statt eines Domain-Substrings im Audit-Datensatz
+  (`7fb8fad`, `a057c5b`, `3d468dc`). Produktivcode unverändert.
 - **Argumentwert galt als Pfadziel (02.12.2026):** `extractTargets` nimmt ohne
   expliziten Pfadparameter (`-Path`, `-LiteralPath`, `-Destination`) jedes
   Argument ohne Strich als Ziel. Der Wert von `-ErrorAction`
@@ -1205,7 +1228,9 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   gesperrten Muster und den Wartungshinweis, dass es keinen gemeinsamen Katalog
   gibt. Zahlen: 726/726 Fälle hier, 77 Fälle im Codex-Guard. Keine Codeänderung.
 - **Befehlszerlegung und Befehlsstil (12.11.2026):** `README.md` hat einen neuen
-  Abschnitt „Befehlszerlegung und Befehlsstil“ vor „Ebene 1“. Er beschreibt die
+  Abschnitt „Befehlszerlegung und Befehlsstil“ vor „Ebene 1“ (seit der
+  späteren Verlagerung nach `METHODOLOGY.md`/`METHODOLOGY_de.md` dort). Er
+  beschreibt die
   Segmentierung, die Modellprüfung je Segment und die Einordnung der
   Umleitungen. Keine Codeänderung.
 - **Abnahme-Nacharbeiten zur Welle 1 (18.11.2026, acht Blocker):** Bindungen verfallen bei Zuweisung im Kontrollfluss (`if/else/try/...`, sonst bliebe `$p=$x` im Block unsichtbar); `-Headers $h`/`-Headers:$h` bleiben `ask`; die Chat-Darstellung (formatiertes JSON) wird vor dem Limit geschnitten geprueft — je Pfad Systemone und Chat nachgewiesen; erkannte sende-/schreibende Parameter (`-OutFile:`, `gh -f..`, `--basetemp=..`) bleiben `ask` ohne Modellweg (Verdrahtungstest mit permissiver Attrappe); Codex-Hook erkennt `-Recurse:$true` und `rm -rfd`; ein Klammerausdruck im `File::Open`-Argument bleibt `ask`, die Dreiargument-Leseform wieder `allow`; Headerwert `Accept='text/plain;q=0.9'` korrekt geparst; personenbezogener Pfad in `docs/Claude Auto Modus …:571` maskiert (`C:/outside/permission-guard`); beide READMEs nennen 32000 Zeichen statt 16 KB. Gate: `test.mjs` 921/921, `pytest` 149 bestanden und 1 uebersprungen, `test-index` 19/19, `bench-model` 14/14 einstimmig.
@@ -1345,3 +1370,49 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   Repositories.
 - Zwei lokale Notizen unter `docs/` per `.gitignore` ausgeschlossen. Sie
   bleiben auf der Platte und gehören nicht ins Repository.
+
+## Nachtrag (07.12.2026)
+
+- **Standardpfad für `llama-server.exe` auf den RTX-Build umgestellt:** Die
+  drei Skripte `scripts/start-reviewer.ps1`, `scripts/bench-quality.ps1` und
+  `scripts/bench-reviewer.ps1` nannten als Standardwert für `-Server`
+  `C:\Program Files\llama.cpp\llama-server.exe`. Diesen Ordner gibt es auf der
+  Workstation nicht; der Build liegt unter dem Ordner `Llama.cpp-rtx5060ti`.
+  Die Suche selbst ist mit diesem Commit neu eingeführt: Am 04.12.2026 nahmen
+  die Skripte den Pfad allein aus `-Server` (Default
+  `C:\Program Files\llama.cpp\llama-server.exe`). Seit diesem Commit kommt der
+  Pfad aus `-Server`, sonst `LLAMA_CPP_SERVER_EXE`, sonst `PATH`, sonst dem
+  neuen Standardpfad `C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe`.
+  Zusätzlich ist in `CHANGELOG.md` der Eintrag vom 12.11.2026 um die spätere
+  Verlagerung ergänzt: Der Abschnitt „Befehlszerlegung und Befehlsstil“ ist dort
+  für den 12.11.2026 als Abschnitt der `README.md` verzeichnet; belegt
+  ist dieser Stand per 06e7da1 (13.11.2026), ein früherer uncommitteter Stand
+  ist weder bestätigt noch ausgeschlossen (eine deutsche Fassung `README_de.md`
+  entstand erst am 15.11.2026). Verlagert wurde er erst mit der Methodologie nach
+  `METHODOLOGY.md`/`METHODOLOGY_de.md`. Risiko: Auf einem Rechner ohne
+  diesen Ordner trifft der Standardpfad ins Leere; dann greifen Parameter oder
+  Variable, und die Abbruchmeldung bleibt eindeutig (fail closed). Kein Server
+  gestartet, keine Modellmessung.
+
+- **Korrektur der Korrektur (07.12.2026):** Ein am selben Tag gesetzter Satz
+  hatte den Abschnitt vom 12.11.2026 der `METHODOLOGY.md` zugeordnet und damit
+  die Historie verfälscht. Belege: `git show 06e7da1:README.md` zeigt den
+  Abschnitt in der README; `add47fd` legt `METHODOLOGY.md`/`METHODOLOGY_de.md`
+  erst an und kürzt beide READMEs. Der Eintrag vom 12.11.2026 nennt deshalb
+  wieder die README als damaligen Ort und ergänzt nur die spätere Verlagerung.
+  Nachträglich präzisiert: Der Nachtrag oben nennt den alten Pfad
+  `C:\Program Files\llama.cpp\llama-server.exe` jetzt als Standardwert für
+  `-Server` statt als letzten Suchkandidaten, und die Datumsangabe zum
+  README-Abschnitt trennt den Eintrag vom 12.11.2026 von seinem Beleg per
+  06e7da1 (13.11.2026).
+- **Nachtrag (07.12.2026):** Die Formulierung „alleiniger Inhalt der
+  `README.md`“ oben war falsch; `git show 06e7da1:README.md` enthält 15 Kapitel.
+  Sie lautet jetzt „als Abschnitt der `README.md` verzeichnet“. Die vorsichtige
+  Datumsabgrenzung bleibt unverändert.
+
+## Nachtrag (07.12.2026) — MCP-Gating
+
+- **MCP-Gating bleibt `active` (Nutzerentscheidung).** Siehe den `PLANUNG.md`-
+  Nachtrag vom selben Tag. `MCP_GATING_MODE` bleibt `"active"`; die Messung
+  über `mcp-report.mjs` läuft weiter. Kein neues Ereignis am 05.11.2026, keine
+  Rückdatierung.

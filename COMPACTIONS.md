@@ -4360,3 +4360,69 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
 - Tasks `opencode-go-proxy` (Disabled), `opencode-go-proxy watchdog` (1 min),
   `permission-guard reviewer watchdog` (5 min)
 - Parent `COMPACTIONS.md` (1132–1193), `PLANUNG.md`, `CHANGELOG.md` (27.10.2026)
+
+=============== Compaction 04.12.2026 / 16:34 — Release v0.1.0, S6-Umzug, CodeQL ================
+## Objective
+- **Current:** Sessionabschluss: Doku nachziehen, Compaction schreiben, alle
+  offenen Änderungen committen (kein Push, kein Deploy).
+- **Completed:** A (Shield-Metadaten) und D (nur starke Familien sichtbar) als
+  PR #41 gemergt; `v0.1.0` veröffentlicht und deployt; S6-Umzug nach
+  `~/Python-Projekte/permission-guard` als PR #42 gemergt.
+
+## Important Details
+- **Decisions:** A schreibt Metadaten (`kind:"shield"`, Familienliste, max. drei
+  `{family,part,line}`, `truncated`) statt einer maskierten Zeile — kein
+  Ergebnistext, kein Digest. A kam vor D, damit die Triage Daten hat. Parent-
+  Historie wird verlinkt, nicht kopiert. `custom` bleibt auf dem
+  OpenCode-Free-Modell als Rückfall.
+- **Bug / Finding:** CodeQL-Alarm `js/incomplete-url-substring-sanitization`
+  war ein Fehlalarm; eine Kommentar-Suppression wirkte nicht. Der Test prüft
+  jetzt direkt `urlSecret` (`7fb8fad`, `a057c5b`, `3d468dc`).
+- **Architecture:** Das Repo ist eigenständig; der Parent
+  `AI+IDE-Hints/tools/permission-guard/` ist kein Ablageort mehr. Der
+  Reviewer-Watchdog wurde auf den neuen Pfad registriert. `deploy.ps1` bekam
+  durch den Umzug den Pin `5d42f1fb…` (vorher `98afbb0b…`), der erste Deploy
+  danach läuft von Hand.
+
+## Work State
+### Completed
+- `v0.1.0`: GitHub Release `Latest`, 04.12.2026 13:23 UTC, Tag auf `8ac2111`;
+  Notizen aus `staging/release-notes-0.1.0.md`.
+- Deploy der A/D-Laufzeitkopie; Gates `test.mjs` 1094/1094,
+  `test-index` 106/106, `test-wiring` 13/13, `bench-mcp` 40/40,
+  `pytest` 153 passed/1 skipped, Ruff grün.
+- S6-Überführung: Parent 3/6 übernommen, hiesig 3/143 (`967c76d`,
+  `14bad4b`; Parent `24aa036`, `463b787`).
+### Active
+- G3-Triage sammelt Shield-Datensätze (3–7 Tage, Ziel 20–30 gelabelte
+  Aufrufe).
+### Blocked
+- Reviewer startet nicht, solange `llama-server` fehlt.
+- Nächster Deploy braucht einen Handlauf (laufender Guard hält den alten Pin).
+- Parent-`SECURITY.md` nennt den Guard an fünf Stellen noch unter dem alten
+  Pfad (anderes Repo).
+
+## Next Move
+1. Deploy von Hand auf dem neuen Pin; Laufzeitkopie per `-Check` vergleichen.
+2. Parent-`SECURITY.md` (fünf Stellen) und den Ebenen-Kommentar der
+   Agenten-Doku nachziehen — getrennt vom Guard-Repo.
+3. Nach 3–7 Tagen die G3-Triage auswerten; erst danach G3 entscheiden.
+4. P1-03 im Shell-Pfad und Warmup in `smoke-reviewer.mjs` bleiben offen.
+
+## Relevant Files
+- `src/guard.js` (`DEPLOY_SCRIPT_SHA256`, `injectionPositions`),
+  `src/index.js` (`SHIELD_VISIBLE`/`SHIELD_LOG_ONLY`, Shield-Datensatz),
+  `src/diagnostics.js`, `src/audit.js`
+- `tests/test.mjs`, `tests/test-index.mjs`, `tests/test-wiring.mjs`
+- `PLANUNG.md`, `CHANGELOG.md`, `SECURITY.md`, `METHODOLOGY.md`/`_de`,
+  `README.md`/`_de`, `docs/adr/0002-reviewer-und-sandbox.md`
+- `docs/Marketing-Plan für Repo permission-guard.md` (privat, bewusst
+  unversioniert)
+
+## Important Context
+- Kein Push in dieser Sitzung; der Commit bleibt lokal.
+- Frischer Doku-Prüfstand 04.12.2026: die Testzahlen oben sind erneut
+  ausgeführt, nicht abgeschrieben. `PLANUNG.md` trägt jetzt einen Nachtrag
+  04.12.2026; ältere „steht aus"-Sätze sind als überholt markiert.
+- Kein neues ADR: Die Entscheidungen A/D und der Umzug sind im bestehenden
+  ADR 0002 beziehungsweise in der Compaction belegt.

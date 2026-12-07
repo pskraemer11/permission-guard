@@ -7,6 +7,11 @@
 #   .\scripts\start-reviewer.ps1 -Cpu -Server <cpu-llama-server>  # ohne GPU-Offload
 #   .\scripts\start-reviewer.ps1 -Stop              # beendet den Prozess auf diesem Port
 #
+#   Der Pfad zu llama-server.exe kommt aus -Server, sonst aus
+#   $env:LLAMA_CPP_SERVER_EXE, sonst aus dem PATH, sonst aus dem eingebauten
+#   Standardpfad (RTX-Build). Eine gesetzte, aber nicht vorhandene Variable wird
+#   uebersprungen.
+#
 # Der Reviewer ist optional: laeuft er nicht, bleibt jede nicht einordenbare
 # Anfrage bei "ask" (fail closed). Gestartet wird er vom Plugin (ensureRunning
 # in reviewer.js) beim Oeffnen von OpenCode und vom Watchdog, wenn er fehlt;
@@ -16,7 +21,7 @@
 param(
   [int]$Port = 8080,
   [string]$ModelPath = "D:\LLM-Modelle\Llama-GGUF\ggml-org\Kev-4B-GGUF\Kev-4B-Q4_K_M.gguf",
-  [string]$Server = "C:\Program Files\llama.cpp\llama-server.exe",
+  [string]$Server = "",
   [string]$DraftPath = "",
   # Stapelgroesse fuer den Prompt. WICHTIG: Entscheidungsmodelle laufen im
   # Embedding-Modus; dort erzwingt llama.cpp: n_batch = n_ubatch, und Frage samt
@@ -77,6 +82,23 @@ if ($Stop) {
   exit 0
 }
 
+# Pfad zu llama-server.exe: -Server, sonst $env:LLAMA_CPP_SERVER_EXE, sonst
+# PATH, sonst der eingebaute Standardpfad (RTX-Build). Eine gesetzte, aber
+# fehlende Variable wird uebersprungen - ein veralteter Prozesswert soll den
+# Start nicht blockieren; ohne Treffer bleibt $Server leer.
+if (-not $Server) {
+  foreach ($kandidat in @(
+      $env:LLAMA_CPP_SERVER_EXE,
+      (Get-Command llama-server -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty Source),
+      "C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe")) {
+    if ($kandidat -and (Test-Path -LiteralPath $kandidat)) { $Server = $kandidat; break }
+  }
+}
+if (-not $Server) {
+  "llama-server.exe nicht gefunden: -Server setzen oder LLAMA_CPP_SERVER_EXE pflegen."
+  exit 1
+}
 if (-not (Test-Path -LiteralPath $Server)) { "llama-server nicht gefunden: $Server"; exit 1 }
 if (-not (Test-Path -LiteralPath $ModelPath)) { "Modell nicht gefunden: $ModelPath"; exit 1 }
 

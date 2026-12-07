@@ -10,6 +10,11 @@
 #
 # Fairness: identischer Systemprompt, identische Nutzernachricht, identische
 # Grammatik, temperature 0, max_tokens 8 - nur Modell und Laufzeit variieren.
+#
+# Der Pfad zu llama-server.exe kommt aus -Server, sonst aus
+# $env:LLAMA_CPP_SERVER_EXE, sonst aus dem PATH, sonst aus dem eingebauten
+# Standardpfad (RTX-Build). Eine gesetzte, aber nicht vorhandene Variable wird
+# uebersprungen.
 
 param(
   [Parameter(Mandatory = $true)][string]$Model,
@@ -17,10 +22,28 @@ param(
   [string]$Label = "Modell",
   [int]$Port = 8091,
   [int]$N = 5,
-  [string]$Server = "C:\Program Files\llama.cpp\llama-server.exe"
+  [string]$Server = ""
 )
 
 $ErrorActionPreference = "Stop"
+
+# Pfad zu llama-server.exe: -Server, sonst $env:LLAMA_CPP_SERVER_EXE, sonst
+# PATH, sonst der eingebaute Standardpfad (RTX-Build). Eine gesetzte, aber
+# fehlende Variable wird uebersprungen; ohne Treffer bleibt $Server leer.
+if (-not $Server) {
+  foreach ($kandidat in @(
+      $env:LLAMA_CPP_SERVER_EXE,
+      (Get-Command llama-server -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty Source),
+      "C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe")) {
+    if ($kandidat -and (Test-Path -LiteralPath $kandidat)) { $Server = $kandidat; break }
+  }
+}
+if (-not $Server) {
+  "llama-server.exe nicht gefunden: -Server setzen oder LLAMA_CPP_SERVER_EXE pflegen."
+  exit 1
+}
+if (-not (Test-Path -LiteralPath $Server)) { "llama-server nicht gefunden: $Server"; exit 1 }
 if (-not (Test-Path -LiteralPath $Model)) { "Modell fehlt: $Model"; exit 1 }
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
   "Port $Port ist belegt - bitte einen freien Port waehlen."; exit 1
