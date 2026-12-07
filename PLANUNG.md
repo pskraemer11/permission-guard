@@ -2487,8 +2487,9 @@ private Marketing-Plan.
 Altpfad `C:\Program Files\llama.cpp\llama-server.exe` existiert hier nicht. `start-reviewer.ps1`,
 `bench-quality.ps1` und `bench-reviewer.ps1` fallen jetzt zuletzt auf
 `C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe` zurück. Die Suche
-selbst (`-Server`, `LLAMA_CPP_SERVER_EXE`, `PATH`, Standardpfad) blieb
-unverändert; die Variable ist auf der Workstation bereits auf denselben Build
-gesetzt. Risiko: Ein fremder Rechner hat den Ordner nicht, dann bricht der
+selbst ist mit diesem Commit neu eingeführt: Am 04.12.2026 kam der Pfad allein
+aus `-Server` (Default Altpfad). Seit diesem Commit gilt `-Server`,
+`LLAMA_CPP_SERVER_EXE`, `PATH`, Standardpfad; die Variable ist auf der
+Workstation bereits auf denselben Build gesetzt. Risiko: Ein fremder Rechner hat den Ordner nicht, dann bricht der
 Start mit klarer Meldung ab (fail closed). Die Skripte wurden nicht
 ausgeführt, nur per PowerShell-Parser geprüft; kein Modelllauf.

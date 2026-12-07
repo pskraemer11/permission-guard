@@ -1378,11 +1378,15 @@ Alle wichtigen Änderungen an diesem Projekt. Format nach
   `scripts/bench-reviewer.ps1` nannten als letzten Kandidaten ihrer Suche
   `C:\Program Files\llama.cpp\llama-server.exe`. Diesen Ordner gibt es auf der
   Workstation nicht; der Build liegt unter dem Ordner `Llama.cpp-rtx5060ti`.
-  Ersetzt ist nur der letzte Kandidat, die Reihenfolge `-Server`,
-  `LLAMA_CPP_SERVER_EXE`, `PATH`, Standardpfad bleibt unverändert. Zusätzlich
-  ist in `CHANGELOG.md` der Eintrag vom 12.11.2026 um die spätere Verlagerung
-  ergänzt: Der Abschnitt „Befehlszerlegung und Befehlsstil“ stand am 12.11.2026
-  in `README.md` und `README_de.md` und wurde erst mit der Methodologie nach
+  Die Suche selbst ist mit diesem Commit neu eingeführt: Am 04.12.2026 nahmen
+  die Skripte den Pfad allein aus `-Server` (Default
+  `C:\Program Files\llama.cpp\llama-server.exe`). Seit diesem Commit kommt der
+  Pfad aus `-Server`, sonst `LLAMA_CPP_SERVER_EXE`, sonst `PATH`, sonst dem
+  neuen Standardpfad `C:\Program Files\Llama.cpp-rtx5060ti\bin\llama-server.exe`.
+  Zusätzlich ist in `CHANGELOG.md` der Eintrag vom 12.11.2026 um die spätere
+  Verlagerung ergänzt: Der Abschnitt „Befehlszerlegung und Befehlsstil“ stand am
+  12.11.2026 allein in `README.md` (eine deutsche Fassung `README_de.md`
+  entstand erst am 15.11.2026) und wurde erst mit der Methodologie nach
   `METHODOLOGY.md`/`METHODOLOGY_de.md` verlagert. Risiko: Auf einem Rechner ohne
   diesen Ordner trifft der Standardpfad ins Leere; dann greifen Parameter oder
   Variable, und die Abbruchmeldung bleibt eindeutig (fail closed). Kein Server

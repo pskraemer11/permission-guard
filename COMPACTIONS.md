@@ -4426,4 +4426,3 @@ Dort bleibt es bei `ask`; ob das reicht, ist eine eigene Frage.
   04.12.2026; ältere „steht aus"-Sätze sind als überholt markiert.
 - Kein neues ADR: Die Entscheidungen A/D und der Umzug sind im bestehenden
   ADR 0002 beziehungsweise in der Compaction belegt.
-
